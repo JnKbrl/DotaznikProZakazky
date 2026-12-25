@@ -18,6 +18,6 @@ Webový dotazník pro klienty UX/grafického designéra. Co stavíme a co ne, je
 
 ## Git
 
-- Na začátku práce spusť `git pull`, na konci připomeň commit a push.
-- Commit a push dělej jen se souhlasem uživatele. Zprávy commitů piš česky a stručně.
+- Na začátku práce spusť `git pull`, na konci zkontroluj, že je všechno commitnuté a pushnuté.
+- Commituj a pushuj pravidelně, bez ptaní. Zprávy commitů piš česky a stručně.
 - Do repozitáře nikdy nepatří odpovědi klientů, hesla ani klíče. Pro testy používej vymyšlené údaje.
