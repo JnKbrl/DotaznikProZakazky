@@ -1,0 +1,141 @@
+/* Vzhled na jednom místě: barvy, písma a rozestupy měňte jen tady. */
+:root {
+  --barva-pozadi: #ffffff;
+  --barva-text: #1f1f1f;
+  --barva-text-vedlejsi: #595959;
+  --barva-okraj: #767676;
+  --barva-akce: #1f1f1f;
+  --barva-text-na-akci: #ffffff;
+  --barva-zvyrazneni: #0b57d0;
+  --barva-chyba: #b3261e;
+
+  --pismo: system-ui, sans-serif;
+  --velikost-text: 1rem;
+  --velikost-maly: 0.9375rem;
+  --velikost-nadpis: 1.75rem;
+  --velikost-podnadpis: 1.375rem;
+  --radkovani: 1.5;
+
+  --mezera-xs: 0.25rem;
+  --mezera-s: 0.5rem;
+  --mezera-m: 1rem;
+  --mezera-l: 1.75rem;
+  --mezera-xl: 2.5rem;
+
+  --sirka-obsahu: 36rem;
+  --vyska-ovladani: 3rem;
+  --zaobleni: 0.375rem;
+  --tloustka-okraje: 1px;
+  --tloustka-zvyrazneni: 3px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--barva-pozadi);
+  color: var(--barva-text);
+  font-family: var(--pismo);
+  font-size: var(--velikost-text);
+  line-height: var(--radkovani);
+}
+
+main {
+  max-width: var(--sirka-obsahu);
+  margin: 0 auto;
+  padding: var(--mezera-l) var(--mezera-m) var(--mezera-xl);
+}
+
+h1,
+h2 {
+  margin: 0 0 var(--mezera-m);
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: var(--velikost-nadpis);
+}
+
+h2 {
+  font-size: var(--velikost-podnadpis);
+}
+
+p {
+  margin: 0 0 var(--mezera-s);
+}
+
+section {
+  margin-top: var(--mezera-xl);
+}
+
+.otazka {
+  margin-bottom: var(--mezera-l);
+}
+
+label {
+  display: block;
+  margin-bottom: var(--mezera-xs);
+  font-weight: 600;
+}
+
+.napoveda {
+  color: var(--barva-text-vedlejsi);
+  font-size: var(--velikost-maly);
+}
+
+input {
+  width: 100%;
+  min-height: var(--vyska-ovladani);
+  padding: var(--mezera-s) var(--mezera-m);
+  border: var(--tloustka-okraje) solid var(--barva-okraj);
+  border-radius: var(--zaobleni);
+  background: var(--barva-pozadi);
+  color: inherit;
+  font: inherit;
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--barva-chyba);
+}
+
+.chyba {
+  margin: var(--mezera-xs) 0 0;
+  color: var(--barva-chyba);
+  font-size: var(--velikost-maly);
+}
+
+button {
+  width: 100%;
+  min-height: var(--vyska-ovladani);
+  padding: var(--mezera-s) var(--mezera-l);
+  border: 0;
+  border-radius: var(--zaobleni);
+  background: var(--barva-akce);
+  color: var(--barva-text-na-akci);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Obrys ukazuje, kde právě jste, při ovládání klávesnicí. */
+:focus-visible {
+  outline: var(--tloustka-zvyrazneni) solid var(--barva-zvyrazneni);
+  outline-offset: 2px;
+}
+
+.stav {
+  margin-top: var(--mezera-m);
+}
+
+/* Širší obrazovky */
+@media (min-width: 40rem) {
+  main {
+    padding-top: var(--mezera-xl);
+  }
+
+  button {
+    width: auto;
+  }
+}
