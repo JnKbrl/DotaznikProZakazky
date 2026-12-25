@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dotazník k návrhu etikety</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Dotazník k návrhu etikety</h1>
+      <p>Vaše odpovědi mi pomohou připravit nabídku a návrh. Vyplnění zabere zhruba 10 minut.</p>
+      <p>Otázky označené hvězdičkou (*) jsou povinné.</p>
+    </header>
+
+    <noscript>
+      <p>Dotazník potřebuje zapnutý JavaScript. Zapněte ho prosím v nastavení prohlížeče a stránku načtěte znovu.</p>
+    </noscript>
+
+    <!-- Otázky sem vloží app.js podle souboru otazky.js. -->
+    <form id="dotaznik" novalidate hidden>
+      <div id="otazky"></div>
+      <button type="submit">Pokračovat</button>
+      <p id="stav" class="stav" role="status"></p>
+    </form>
+  </main>
+
+  <script src="otazky.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
