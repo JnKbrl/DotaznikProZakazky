@@ -1,0 +1,15 @@
+# Systémové soubory
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Osobní nastavení Claude Code
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Hesla a klíče
+.env
+.env.*
+
+# Skutečné briefy a podklady klientů
+/klienti/

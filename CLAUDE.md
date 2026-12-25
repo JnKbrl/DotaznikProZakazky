@@ -1,0 +1,23 @@
+# Dotazník pro zakázky
+
+Webový dotazník pro klienty UX/grafického designéra. Co stavíme a co ne, je v SPEC.md. Přečti ho před každou změnou funkcí nebo otázek.
+
+## Spolupráce
+
+- Komunikuj česky. Uživatel je designér, ne programátor, a na projektu se učí: nové pojmy a kroky krátce vysvětli.
+- Postupuj po malých krocích, které jde hned vyzkoušet v prohlížeči.
+- Když se změní rozhodnutí o zadání, uprav i SPEC.md.
+
+## Technická pravidla
+
+- Čisté HTML, CSS a JavaScript. Bez frameworků, npm a sestavování.
+- Otázky drž v samostatném datovém souboru, odděleně od logiky, aby šel snadno přidat další typ zakázky.
+- Barvy, písma a rozestupy definuj jen jako CSS proměnné na jednom místě. Vlastní vizuální styl přijde později.
+- Navrhuj nejdřív pro mobil. Formulář musí jít ovládat klávesnicí a mít popisky pro čtečky.
+- Texty pro klienty: vykání, bez odborných výrazů, nebo s nápovědou.
+
+## Git
+
+- Na začátku práce spusť `git pull`, na konci připomeň commit a push.
+- Commit a push dělej jen se souhlasem uživatele. Zprávy commitů piš česky a stručně.
+- Do repozitáře nikdy nepatří odpovědi klientů, hesla ani klíče. Pro testy používej vymyšlené údaje.
