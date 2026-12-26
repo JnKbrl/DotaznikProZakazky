@@ -22,6 +22,7 @@ Funguje to, když:
 
 - zakázky typu etikety a obaly,
 - fungovat na mobilu i počítači, v češtině,
+- zobrazovat otázky po částech, s možností vrátit se zpět,
 - možnosti „Nevím“ a „Nechám na vás“ u otázek, kde dávají smysl,
 - krátké nápovědy u méně známých pojmů,
 - souhrn odpovědí ke kontrole před odesláním,
@@ -30,7 +31,7 @@ Funguje to, když:
 **Zatím ne:**
 
 - weby, loga a jiné typy zakázek (otázky ale budou oddělené od zbytku kódu, aby šly snadno přidat),
-- nahrávání souborů (klient vloží odkaz na úložiště),
+- nahrávání souborů (klient vloží odkaz na úložiště nebo soubory pošle e-mailem),
 - přihlašování, databáze a přehled zakázek,
 - otázku na rozpočet, výpočet ceny a jiné jazyky.
 
@@ -73,7 +74,8 @@ Funguje to, když:
 17. V jakých jazycích má etiketa být? *
 18. Jsou texty hotové? * (ano / zčásti / ne)
 19. Které prvky se na etiketě musí objevit? N D (logo, ilustrace, fotka, QR kód, jiné)
-20. Odkaz na podklady: logo, písma, fotky, texty
+20. Jak předáte podklady: logo, písma, fotky, texty? (vložím odkaz / pošlu je e-mailem)
+    - Nápověda: menší soubory stačí poslat jako odpověď na e-mail s odkazem na dotazník.
 
 ### 5. Vzhled
 
@@ -95,14 +97,14 @@ Předmět e-mailu: `Brief: etiketa – [firma] – [termín]`
 1. **Shrnutí:** klient, produkt, termín, kdo schvaluje
 2. **Co je dané:** konkrétní odpovědi
 3. **Co mám domyslet:** odpovědi „Nechám na vás“
-4. **Co je potřeba zjistit:** odpovědi „Nevím“ a nevyplněné otázky, u každé koho se zeptat (klient / tiskárna / dodavatel obalu)
-5. **Podklady:** odkazy
+4. **Co je potřeba zjistit:** odpovědi „Nevím“ a nevyplněné otázky (kromě závěrečné otázky 27), u každé koho se zeptat (klient / tiskárna / dodavatel obalu)
+5. **Podklady:** odkazy, nebo že je klient pošle e-mailem
 
 ## Technické řešení
 
 - Statická stránka v HTML, CSS a JavaScriptu, bez instalace dalších nástrojů.
 - Zveřejnění přes GitHub Pages. U bezplatného účtu to vyžaduje veřejný repozitář.
-- Odesílání přes externí formulářovou službu. Konkrétní službu vybereme před zveřejněním.
+- Odesílání přes formulářovou službu Forminit, tarif zdarma. Vlastní předmět e-mailu umí jen placený tarif, proto je předmět zatím na začátku briefu.
 - Když odeslání selže, odpovědi se neztratí a klient si brief může zkopírovat.
 
 ## Osobní údaje
@@ -114,8 +116,9 @@ Předmět e-mailu: `Brief: etiketa – [firma] – [termín]`
 
 - Dotazník klientům vyká.
 - Na rozpočet se v první verzi neptáme.
+- Briefy odesílá Forminit. Zkušební brief dorazil a je čitelný.
 - Vzhled je zatím neutrální. Vlastní styl přijde později, proto budou barvy, písma a rozestupy na jednom místě v CSS.
 
 ## Otevřené otázky
 
-- [ ] Kterou formulářovou službu použijeme?
+Žádné.

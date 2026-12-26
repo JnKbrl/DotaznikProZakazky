@@ -2,7 +2,7 @@
 
 Webový dotazník, který od klienta zjistí vše potřebné pro návrh etikety a pošle designérovi strukturovaný brief.
 
-- **Stav:** příprava MVP
+- **Stav:** MVP hotové, čeká na zveřejnění
 - **Zadání:** [SPEC.md](SPEC.md)
 - **Pravidla pro práci s Claude:** [CLAUDE.md](CLAUDE.md)
 
