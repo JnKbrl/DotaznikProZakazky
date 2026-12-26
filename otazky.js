@@ -246,9 +246,13 @@ const DOTAZNIK = {
         },
         {
           id: "podklady",
-          popisek: "Odkaz na podklady: logo, písma, fotky, texty",
-          typ: "dlouhy",
-          napoveda: "Nahrajte soubory třeba na Disk Google nebo Úschovnu a vložte sem odkaz.",
+          popisek: "Jak předáte podklady: logo, písma, fotky, texty?",
+          typ: "vice",
+          napoveda: "Menší soubory můžete poslat jako odpověď na e-mail, ve kterém jste dostali odkaz na tento dotazník. Větší nahrajte třeba na Disk Google nebo Úschovnu a vložte odkaz.",
+          moznosti: [
+            { text: "Vložím odkaz", doplneni: [{ id: "podklady-odkaz", popisek: "Odkaz na podklady", typ: "dlouhy" }] },
+            "Pošlu je e-mailem",
+          ],
         },
       ],
     },

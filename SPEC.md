@@ -31,7 +31,7 @@ Funguje to, když:
 **Zatím ne:**
 
 - weby, loga a jiné typy zakázek (otázky ale budou oddělené od zbytku kódu, aby šly snadno přidat),
-- nahrávání souborů (klient vloží odkaz na úložiště),
+- nahrávání souborů (klient vloží odkaz na úložiště nebo soubory pošle e-mailem),
 - přihlašování, databáze a přehled zakázek,
 - otázku na rozpočet, výpočet ceny a jiné jazyky.
 
@@ -74,7 +74,8 @@ Funguje to, když:
 17. V jakých jazycích má etiketa být? *
 18. Jsou texty hotové? * (ano / zčásti / ne)
 19. Které prvky se na etiketě musí objevit? N D (logo, ilustrace, fotka, QR kód, jiné)
-20. Odkaz na podklady: logo, písma, fotky, texty
+20. Jak předáte podklady: logo, písma, fotky, texty? (vložím odkaz / pošlu je e-mailem)
+    - Nápověda: menší soubory stačí poslat jako odpověď na e-mail s odkazem na dotazník.
 
 ### 5. Vzhled
 
@@ -97,7 +98,7 @@ Předmět e-mailu: `Brief: etiketa – [firma] – [termín]`
 2. **Co je dané:** konkrétní odpovědi
 3. **Co mám domyslet:** odpovědi „Nechám na vás“
 4. **Co je potřeba zjistit:** odpovědi „Nevím“ a nevyplněné otázky, u každé koho se zeptat (klient / tiskárna / dodavatel obalu)
-5. **Podklady:** odkazy
+5. **Podklady:** odkazy, nebo že je klient pošle e-mailem
 
 ## Technické řešení
 
