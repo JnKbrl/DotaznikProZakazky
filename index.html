@@ -11,6 +11,10 @@
     <header>
       <h1 id="nadpis">Dotazník k zakázce</h1>
       <p id="uvod" hidden>Otázky označené hvězdičkou (*) jsou povinné. Ostatní můžete přeskočit.</p>
+      <div id="zaloha" class="zaloha" hidden>
+        <p>Odpovědi se průběžně ukládají jen ve vašem prohlížeči. Můžete zavřít stránku a pokračovat později na stejném zařízení.</p>
+        <button type="button" id="smazat" class="pridat">Smazat a začít znovu</button>
+      </div>
     </header>
 
     <noscript>
@@ -35,7 +39,7 @@
           <pre id="brief"></pre>
         </details>
         <button type="button" id="kopirovat" class="vedlejsi">Zkopírovat brief</button>
-        <p class="udaje">Odpovědi dostane Jan Kobrle (<a href="mailto:jan.o.kobrle@gmail.com">jan.o.kobrle@gmail.com</a>) a použije je jen k přípravě nabídky a návrhu. Odesílají se přes službu Forminit, která je přijme a uloží.</p>
+        <p class="udaje">Odpovědi dostane Jan Kobrle (<a href="mailto:jan.o.kobrle@gmail.com">jan.o.kobrle@gmail.com</a>) a použije je jen k přípravě návrhu. Odesílají se přes službu Forminit, která je přijme a uloží.</p>
       </section>
 
       <section id="hotovo" aria-labelledby="hotovo-nadpis" hidden>
@@ -53,6 +57,8 @@
   </main>
 
   <script src="otazky.js"></script>
+  <script src="naseptavac.js"></script>
+  <script src="produkty.js"></script>
   <script src="kalendar.js"></script>
   <script src="brief.js"></script>
   <script src="odeslani.js"></script>

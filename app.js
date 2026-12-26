@@ -2,6 +2,7 @@
 // kontroluje odpovědi, ukáže souhrn a spustí odeslání.
 
 const NECHAM_NA_VAS = "Nechám na vás";
+const V_PODKLADECH = "Je v podkladech";
 
 const formular = document.getElementById("dotaznik");
 const obalOtazek = document.getElementById("otazky");
@@ -22,7 +23,8 @@ const vykreslene = new Map(); // už vykreslené dotazníky, ať se při návrat
 let aktualniKrok = VYBER;
 let upravaZeSouhrnu = false;
 let odesilaSe = false;
-let neulozeneOdpovedi = false;
+let vyplnuje = false; // klient už něco vyplnil a ještě neodeslal
+let neulozeneOdpovedi = false; // prohlížeč nepovolil zálohu
 
 // --- Pomocníci ---
 
@@ -41,8 +43,11 @@ function tlacitko(text, trida, poKliknuti) {
   return nove;
 }
 
+const naMale = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 const jeVyber = (otazka) => otazka.typ === "jedna" || otazka.typ === "vice";
 const jeJednoPole = (otazka) => otazka.typ === "text" || otazka.typ === "dlouhy";
+const jeKomponenta = (otazka) => otazka.typ === "kalendar" || otazka.typ === "produkty";
+const komponenta = (otazka) => document.getElementById(otazka.id).komponenta;
 const obalOtazky = (otazka) => document.getElementById(otazka.id + "-otazka");
 
 // Možnosti v otazky.js můžou být jen text, tady je sjednotíme na { text, ... }.
@@ -70,6 +75,13 @@ const zaskrtnute = (otazka, jmeno) =>
 // Textová pole otázky, bez polí doplňujících otázek.
 const textovaPole = (otazka) => [...obalOtazky(otazka).querySelectorAll(`[name="${otazka.id}"]`)];
 
+// Pole seznamu po řádcích.
+function radkySeznamu(otazka) {
+  const pole = textovaPole(otazka);
+  const sirka = otazka.sloupce.length;
+  return Array.from({ length: pole.length / sirka }, (_, i) => pole.slice(i * sirka, (i + 1) * sirka));
+}
+
 function prectiOdpoved(otazka) {
   const odpoved = { otazka, hodnota: "", nechava: false, rozvedeno: false };
   odpoved.nechava =
@@ -79,12 +91,15 @@ function prectiOdpoved(otazka) {
     const zvolene = zvoleneMoznosti(otazka).filter(({ text }) => text !== NECHAM_NA_VAS);
     odpoved.hodnota = zvolene.map(({ text }) => text).join("; ");
     odpoved.rozvedeno = zvolene.some(({ doplneni }) => doplneni);
-  } else if (otazka.typ === "kalendar") {
-    const { kalendar } = document.getElementById(otazka.id);
-    odpoved.hodnota = kalendar.popis();
-    odpoved.kratce = kalendar.konec();
+  } else if (jeKomponenta(otazka)) {
+    Object.assign(odpoved, komponenta(otazka).precti());
+  } else if (otazka.typ === "seznam") {
+    odpoved.radky = radkySeznamu(otazka).map((radek) => radek.map((pole) => pole.value.trim())).filter((radek) => radek.some(Boolean));
+    odpoved.hodnota = odpoved.radky.map((radek) => radek.filter(Boolean).join(", ")).join("\n");
   } else {
-    odpoved.hodnota = textovaPole(otazka).map((pole) => pole.value.trim()).filter(Boolean).join("\n");
+    const [pole] = textovaPole(otazka);
+    const vPodkladech = zaskrtnute(otazka, otazka.id + "-podklady").length > 0;
+    odpoved.hodnota = [pole.value.trim(), vPodkladech && V_PODKLADECH].filter(Boolean).join("\n");
   }
   return odpoved;
 }
@@ -112,8 +127,7 @@ function vykresliPole(otazka) {
   const pole = prvek(otazka.typ === "dlouhy" ? "textarea" : "input");
   pole.name = otazka.id;
   if (otazka.typ === "dlouhy") pole.rows = 3;
-  else pole.type = otazka.email ? "email" : "text";
-  if (otazka.doplnovani) pole.autocomplete = otazka.doplnovani;
+  else pole.type = "text";
   return pole;
 }
 
@@ -125,13 +139,22 @@ function vykresliSeznam(otazka, popisy) {
   function pridej() {
     const poradi = radky.children.length + 1;
     const radek = prvek("div", "", "seznam-radek");
-    const pole = vykresliPole(otazka);
-    pole.setAttribute("aria-label", poradi === 1 ? otazka.polozka : `${otazka.polozka}, další`);
-    pole.setAttribute("aria-describedby", popisy);
-    radek.append(pole);
-    if (poradi === 1) {
-      pole.id = otazka.id;
-    } else {
+    const vicSloupcu = otazka.sloupce.length > 1;
+    const pole = otazka.sloupce.map((sloupec, i) => {
+      const jedno = vykresliPole(otazka);
+      if (sloupec.email) jedno.type = "email";
+      if (sloupec.doplnovani && poradi === 1) jedno.autocomplete = sloupec.doplnovani;
+      jedno.setAttribute("aria-describedby", popisy);
+      jedno.setAttribute("aria-label", poradi === 1 ? sloupec.popisek : `${sloupec.popisek}, řádek ${poradi}`);
+      if (poradi === 1 && i === 0) jedno.id = otazka.id;
+      if (!vicSloupcu) return jedno;
+      const obalPole = prvek("label", "", "sloupec");
+      obalPole.append(prvek("span", sloupec.popisek), jedno);
+      return obalPole;
+    });
+    radek.append(...pole);
+    if (vicSloupcu) radek.classList.add("vic-sloupcu");
+    if (poradi > 1) {
       const odebrat = tlacitko("Odebrat", "vedlejsi maly", () => {
         const predchozi = radek.previousElementSibling;
         radek.remove();
@@ -139,11 +162,11 @@ function vykresliSeznam(otazka, popisy) {
         nastavChybu(otazka, "");
         predchozi.querySelector("input").focus();
       });
-      odebrat.setAttribute("aria-label", `Odebrat: ${otazka.polozka}`);
+      odebrat.setAttribute("aria-label", `Odebrat řádek ${poradi}`);
       radek.append(odebrat);
     }
     radky.append(radek);
-    return pole;
+    return radek.querySelector("input");
   }
 
   pridej();
@@ -176,7 +199,7 @@ function vykresliOtazku(otazka) {
   if (jednoPole) {
     const pole = vykresliPole(otazka);
     pole.id = otazka.id;
-    pole.required = Boolean(otazka.povinna) && !otazka.nechamNaVas;
+    pole.required = Boolean(otazka.povinna) && !otazka.nechamNaVas && !otazka.vPodkladech;
     pole.setAttribute("aria-describedby", popisy);
     obal.append(pole);
   } else {
@@ -184,9 +207,11 @@ function vykresliOtazku(otazka) {
   }
 
   if (otazka.typ === "seznam") obal.append(vykresliSeznam(otazka, popisy));
-  if (otazka.typ === "kalendar") {
+  if (jeKomponenta(otazka)) {
+    const vytvor = otazka.typ === "kalendar" ? vytvorKalendar : vytvorProdukty;
+    obal.classList.toggle("bez-karty", otazka.typ === "produkty");
     obal.append(
-      vytvorKalendar(otazka, () => {
+      vytvor(otazka, () => {
         zaznamenejZmenu();
         nastavChybu(otazka, "");
       }),
@@ -222,11 +247,17 @@ function vykresliOtazku(otazka) {
     obal.append(volba);
   }
 
+  if (otazka.vPodkladech) {
+    const volba = vykresliZaskrtavaci("checkbox", otazka.id + "-podklady", otazka.id + "-podklady", V_PODKLADECH);
+    volba.querySelector("input").setAttribute("aria-describedby", popisek.id);
+    obal.append(volba);
+  }
+
   obal.append(chyba);
 
   obal.addEventListener("input", ({ target }) => {
     // Změny v doplňujících otázkách si hlídají ony samy.
-    if (target.name !== otazka.id && target.name !== otazka.id + "-necham") return;
+    if (![otazka.id, otazka.id + "-necham", otazka.id + "-podklady"].includes(target.name)) return;
     nastavChybu(otazka, prekrocenyPocet(otazka));
     const zvolene = zvoleneMoznosti(otazka).map(({ text }) => text);
     for (const { moznost, blok } of doplneni) blok.hidden = !zvolene.includes(moznost.text);
@@ -256,12 +287,15 @@ function vykresliCast(cast, poradi, casti) {
 
 function nastavChybu(otazka, text) {
   document.getElementById(otazka.id + "-chyba").textContent = text;
-  if (jeVyber(otazka) || otazka.typ === "kalendar") return;
-  const pole = textovaPole(otazka);
-  const prazdne = pole.every((jedno) => !jedno.value.trim());
-  pole.forEach((jedno, i) => {
-    const spatne = pole.length === 1 || jedno.validity.typeMismatch || (prazdne && i === 0);
-    jedno.setAttribute("aria-invalid", String(Boolean(text) && spatne));
+  if (jeVyber(otazka) || jeKomponenta(otazka)) return;
+  const radky = otazka.typ === "seznam" ? radkySeznamu(otazka) : [textovaPole(otazka)];
+  const vsePrazdne = radky.flat().every((pole) => !pole.value.trim());
+  radky.forEach((radek, i) => {
+    const vyplnovat = radek.some((pole) => pole.value.trim()) || (vsePrazdne && i === 0);
+    for (const pole of radek) {
+      const spatne = pole.validity.typeMismatch || (vyplnovat && !pole.value.trim());
+      pole.setAttribute("aria-invalid", String(Boolean(text) && spatne));
+    }
   });
 }
 
@@ -273,17 +307,18 @@ function prekrocenyPocet(otazka) {
 
 // Vrátí text chyby, nebo prázdný text, když je odpověď v pořádku.
 function najdiChybu(otazka) {
-  const { hodnota, nechava } = prectiOdpoved(otazka);
+  if (otazka.typ === "produkty") return komponenta(otazka).zkontroluj();
+  const { hodnota, nechava, radky } = prectiOdpoved(otazka);
   if (otazka.povinna && !hodnota && !nechava) {
     if (otazka.chyba) return otazka.chyba;
     if (otazka.typ === "jedna") return "Vyberte prosím jednu možnost.";
     const vyzva = otazka.typ === "vice" ? "Vyberte prosím aspoň jednu možnost" : "Doplňte prosím odpověď";
     return vyzva + (otazka.nechamNaVas ? `, případně zvolte „${NECHAM_NA_VAS}“.` : ".");
   }
-  if (otazka.email && textovaPole(otazka).some((pole) => pole.validity.typeMismatch)) {
+  if (radky?.some((radek) => radek.some((text) => !text))) return "Doplňte prosím v řádku všechny údaje.";
+  if (radky && textovaPole(otazka).some((pole) => pole.validity.typeMismatch)) {
     return "Zkontrolujte prosím e-mail, měl by vypadat třeba takto: jana@example.cz.";
   }
-  if (otazka.vzor && hodnota && !otazka.vzor.tvar.test(hodnota.replace(/\s/g, ""))) return otazka.vzor.chyba;
   return prekrocenyPocet(otazka);
 }
 
@@ -299,8 +334,8 @@ function zkontrolujCast(cast) {
 }
 
 function zaostriOtazku(otazka) {
-  if (otazka.typ === "kalendar") {
-    document.getElementById(otazka.id).kalendar.zaostri();
+  if (jeKomponenta(otazka)) {
+    komponenta(otazka).zaostri();
     return;
   }
   const obal = obalOtazky(otazka);
@@ -359,7 +394,6 @@ async function odesli() {
 
   try {
     await odesliBrief(sestavBrief(dotaznik, prectiVsechnyOdpovedi()));
-    neulozeneOdpovedi = false;
     smazZalohu();
     const pripomenout = dotaznik.casti
       .flatMap((cast) => viditelneOtazky(cast.otazky))
@@ -379,74 +413,94 @@ async function odesli() {
 
 // --- Záloha rozepsaných odpovědí ---
 //
-// Ukládá se jen v této kartě prohlížeče (sessionStorage), aby odpovědi přežily obnovení stránky.
-// Po zavření karty nebo po odeslání zmizí.
+// Ukládá se jen v prohlížeči klienta (localStorage), aby se k dotazníku mohl vrátit později.
+// Zmizí po odeslání, po kliknutí na Smazat nebo po 30 dnech.
 
-const ZALOHA = "rozepsany-dotaznik";
+const ZALOHA = "rozepsany-dotaznik-2"; // číslo zvyšte, když se změní podoba uložených dat
+const PLATNOST_ZALOHY = 30 * 24 * 60 * 60 * 1000;
+const pruhZalohy = document.getElementById("zaloha");
 
 function zaznamenejZmenu() {
-  neulozeneOdpovedi = true;
+  vyplnuje = true;
   stav.textContent = "";
   ulozZalohu();
 }
 
 function ulozZalohu() {
-  if (!dotaznik || jeHotovo(aktualniKrok)) return;
+  if (!dotaznik || !vyplnuje) return;
   const odpovedi = {};
   for (const [id, sekce] of vykreslene) {
-    const ulozene = { zaskrtnute: [], texty: {}, kalendare: {} };
+    const ulozene = { zaskrtnute: [], texty: {}, komponenty: {} };
     for (const cast of sekce) {
       for (const pole of cast.querySelectorAll("input, textarea")) {
+        if (pole.closest(".komponenta")) continue;
         if (pole.type === "radio" || pole.type === "checkbox") {
           if (pole.checked) ulozene.zaskrtnute.push(pole.id);
         } else {
           (ulozene.texty[pole.name] ??= []).push(pole.value);
         }
       }
-      for (const obal of cast.querySelectorAll(".kalendar")) ulozene.kalendare[obal.id] = obal.kalendar.stav();
+      for (const obal of cast.querySelectorAll(".komponenta")) ulozene.komponenty[obal.id] = obal.komponenta.stav();
     }
     odpovedi[id] = ulozene;
   }
   try {
-    sessionStorage.setItem(
+    localStorage.setItem(
       ZALOHA,
-      JSON.stringify({ dotaznik: dotaznik.id, krok: aktualniKrok, uprava: upravaZeSouhrnu, neulozeneOdpovedi, odpovedi }),
+      JSON.stringify({ kdy: Date.now(), dotaznik: dotaznik.id, krok: aktualniKrok, uprava: upravaZeSouhrnu, odpovedi }),
     );
+    neulozeneOdpovedi = false;
+    pruhZalohy.hidden = false;
   } catch {
     // Prohlížeč ukládání nepovolil, dotazník funguje i bez zálohy.
+    neulozeneOdpovedi = true;
   }
 }
 
 function smazZalohu() {
   try {
-    sessionStorage.removeItem(ZALOHA);
+    localStorage.removeItem(ZALOHA);
   } catch {
     // Bez ukládání není co mazat.
   }
+  vyplnuje = false;
+  neulozeneOdpovedi = false;
+  pruhZalohy.hidden = true;
 }
+
+document.getElementById("smazat").addEventListener("click", () => {
+  if (!confirm("Opravdu smazat všechny vyplněné odpovědi a začít znovu?")) return;
+  smazZalohu();
+  location.reload();
+});
 
 // Vrátí odpovědi ze zálohy do dotazníku. Když záloha není, vrátí null.
 function obnovZalohu() {
   let zaloha = null;
   try {
-    zaloha = JSON.parse(sessionStorage.getItem(ZALOHA));
+    zaloha = JSON.parse(localStorage.getItem(ZALOHA));
   } catch {
     return null;
   }
-  if (!DOTAZNIKY.some((jeden) => jeden.id === zaloha?.dotaznik)) return null;
+  if (!zaloha) return null;
+  if (Date.now() - zaloha.kdy > PLATNOST_ZALOHY || !DOTAZNIKY.some((jeden) => jeden.id === zaloha.dotaznik)) {
+    smazZalohu();
+    return null;
+  }
 
-  for (const [id, { zaskrtnute, texty, kalendare }] of Object.entries(zaloha.odpovedi)) {
+  for (const [id, { zaskrtnute, texty, komponenty }] of Object.entries(zaloha.odpovedi)) {
     if (!DOTAZNIKY.some((jeden) => jeden.id === id)) continue;
     nactiDotaznik(id);
     for (const [jmeno, hodnoty] of Object.entries(texty)) {
       const pridat = document.getElementById(jmeno + "-otazka")?.querySelector(":scope > .seznam > .pridat");
-      if (pridat) hodnoty.slice(1).forEach(() => pridat.click());
-      document.getElementsByName(jmeno).forEach((pole, i) => {
+      const pole = document.getElementsByName(jmeno); // živý seznam, roste s přidanými řádky
+      while (pridat && pole.length < hodnoty.length) pridat.click();
+      pole.forEach((pole, i) => {
         pole.value = hodnoty[i] ?? "";
       });
     }
-    for (const [idKalendare, terminy] of Object.entries(kalendare)) {
-      document.getElementById(idKalendare)?.kalendar.obnov(terminy);
+    for (const [idKomponenty, data] of Object.entries(komponenty)) {
+      document.getElementById(idKomponenty)?.komponenta.obnov(data);
     }
     for (const idPole of zaskrtnute) {
       const pole = document.getElementById(idPole);
@@ -459,7 +513,7 @@ function obnovZalohu() {
     });
   }
   nactiDotaznik(zaloha.dotaznik);
-  neulozeneOdpovedi = zaloha.neulozeneOdpovedi;
+  vyplnuje = true;
   return { krok: Math.min(zaloha.krok, kroky.indexOf("souhrn")), uprava: zaloha.uprava };
 }
 
@@ -535,7 +589,7 @@ window.addEventListener("popstate", ({ state }) => {
   zobrazKrok(state?.krok ?? VYBER, state?.uprava);
 });
 
-// Po zavření karty odpovědi zmizí, proto se prohlížeč předtím zeptá.
+// Když záloha nefunguje, odpovědi by po zavření zmizely, proto se prohlížeč předtím zeptá.
 window.addEventListener("beforeunload", (udalost) => {
   if (neulozeneOdpovedi) udalost.preventDefault();
 });
