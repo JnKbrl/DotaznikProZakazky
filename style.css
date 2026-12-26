@@ -13,6 +13,7 @@
   --pismo: system-ui, sans-serif;
   --velikost-text: 1rem;
   --velikost-maly: 0.9375rem;
+  --velikost-drobny: 0.6875rem;
   --velikost-nadpis: 1.75rem;
   --velikost-podnadpis: 1.375rem;
   --radkovani: 1.5;
@@ -104,7 +105,7 @@ h2:focus {
   outline: none;
 }
 
-/* Možnosti a „Nevím“ / „Nechám na vás“ */
+/* Možnosti a „Nechám na vás“ */
 .moznost {
   display: flex;
   align-items: center;
@@ -121,20 +122,14 @@ h2:focus {
   accent-color: var(--barva-akce);
 }
 
-.zvlastni {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--mezera-l);
-}
-
-fieldset .zvlastni {
+fieldset .necham {
   margin-top: var(--mezera-xs);
   border-top: var(--tloustka-okraje) solid var(--barva-oddeleni);
 }
 
 /* Doplňující otázky, které se ukážou po zvolení možnosti */
 .doplneni {
-  margin-bottom: var(--mezera-l);
+  margin: var(--mezera-s) 0 var(--mezera-m);
   padding-left: var(--mezera-m);
   border-left: var(--tloustka-zvyrazneni) solid var(--barva-oddeleni);
 }
@@ -165,7 +160,7 @@ textarea {
   resize: vertical;
 }
 
-.s-chybou > [aria-invalid="true"]:not([type="radio"]) {
+[aria-invalid="true"]:is(input, textarea):not([type="radio"], [type="checkbox"]) {
   border-color: var(--barva-chyba);
 }
 
@@ -202,6 +197,144 @@ button {
   border: var(--tloustka-okraje) solid var(--barva-okraj);
   background: var(--barva-pozadi);
   color: var(--barva-text);
+}
+
+/* Výběr typu projektu */
+.typy {
+  display: grid;
+  gap: var(--mezera-m);
+}
+
+.typ {
+  display: grid;
+  gap: var(--mezera-xs);
+  width: 100%;
+  padding: var(--mezera-m);
+  text-align: left;
+}
+
+.typ span {
+  color: var(--barva-text-vedlejsi);
+  font-weight: 400;
+}
+
+/* Seznam s tlačítkem + */
+.seznam-radky {
+  display: grid;
+  gap: var(--mezera-s);
+}
+
+.seznam-radek {
+  display: flex;
+  gap: var(--mezera-s);
+}
+
+.seznam-radek input {
+  flex: 1;
+  min-width: 0;
+}
+
+.pridat {
+  width: auto;
+  min-height: var(--vyska-moznosti);
+  padding: var(--mezera-xs) 0;
+  background: none;
+  color: var(--barva-zvyrazneni);
+}
+
+/* Kalendář */
+.terminy {
+  display: grid;
+  gap: var(--mezera-s);
+  margin: var(--mezera-m) 0;
+}
+
+.termin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--mezera-m);
+  width: 100%;
+  padding: var(--mezera-s) var(--mezera-m);
+  font-weight: 400;
+}
+
+.termin[aria-pressed="true"] {
+  border-color: var(--barva-zvyrazneni);
+  box-shadow: 0 0 0 var(--tloustka-okraje) var(--barva-zvyrazneni);
+}
+
+.kalendar-hlavicka {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--mezera-s);
+}
+
+.kalendar-mesic {
+  margin: 0;
+  font-weight: 600;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+th {
+  color: var(--barva-text-vedlejsi);
+  font-size: var(--velikost-maly);
+  font-weight: 400;
+}
+
+td {
+  padding: 1px;
+}
+
+.den {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--vyska-ovladani);
+  padding: 0;
+  background: none;
+  color: var(--barva-text);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.den small {
+  font-size: var(--velikost-drobny);
+}
+
+.den:not([aria-disabled="true"]):hover {
+  background: var(--barva-oddeleni);
+}
+
+.den.den-termin,
+.den.den-termin:hover {
+  background: var(--barva-akce);
+  color: var(--barva-text-na-akci);
+  opacity: 1;
+}
+
+.den.den-aktivni,
+.den.den-aktivni:hover {
+  background: var(--barva-zvyrazneni);
+}
+
+/* Text jen pro čtečky */
+.jen-ctecka {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* Souhrn odpovědí */
@@ -275,8 +408,9 @@ pre {
   margin-bottom: var(--mezera-s);
 }
 
+button:disabled,
 button[aria-disabled="true"] {
-  opacity: 0.6;
+  opacity: 0.4;
   cursor: default;
 }
 

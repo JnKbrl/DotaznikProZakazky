@@ -3,17 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dotazník k návrhu etikety</title>
+  <title>Dotazník k zakázce</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
     <header>
-      <h1>Dotazník k návrhu etikety</h1>
-      <div id="uvod">
-        <p>Vaše odpovědi mi pomohou připravit nabídku a návrh. Vyplnění zabere zhruba 10 minut.</p>
-        <p>Otázky označené hvězdičkou (*) jsou povinné. Když něco nevíte, nevadí, u řady otázek to můžete zvolit.</p>
-      </div>
+      <h1 id="nadpis">Dotazník k zakázce</h1>
+      <p id="uvod" hidden>Otázky označené hvězdičkou (*) jsou povinné. Ostatní můžete přeskočit.</p>
     </header>
 
     <noscript>
@@ -22,6 +19,11 @@
 
     <!-- Otázky sem vloží app.js podle souboru otazky.js. -->
     <form id="dotaznik" novalidate hidden>
+      <section id="vyber" aria-labelledby="vyber-nadpis">
+        <h2 id="vyber-nadpis" tabindex="-1">S čím vám můžu pomoct?</h2>
+        <div id="typy" class="typy"></div>
+      </section>
+
       <div id="otazky"></div>
 
       <section id="souhrn" aria-labelledby="souhrn-nadpis" hidden>
@@ -51,6 +53,7 @@
   </main>
 
   <script src="otazky.js"></script>
+  <script src="kalendar.js"></script>
   <script src="brief.js"></script>
   <script src="odeslani.js"></script>
   <script src="app.js"></script>
