@@ -2,8 +2,8 @@
 // Kdybychom službu měnili, stačí upravit tenhle soubor (a její název v index.html).
 
 // ID formuláře z Forminitu. Není tajné. API klíč ani heslo sem nepatří.
-// Dokud je prázdné, dotazník odeslání nenabízí.
-const ID_FORMULARE = "";
+// Když je prázdné, dotazník odeslání nenabízí.
+const ID_FORMULARE = "6x97w5u78o7";
 
 const CASOVY_LIMIT = 30000; // 30 sekund
 
