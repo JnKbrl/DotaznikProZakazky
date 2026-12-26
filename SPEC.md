@@ -104,7 +104,7 @@ Předmět e-mailu: `Brief: etiketa – [firma] – [termín]`
 
 - Statická stránka v HTML, CSS a JavaScriptu, bez instalace dalších nástrojů.
 - Zveřejnění přes GitHub Pages. U bezplatného účtu to vyžaduje veřejný repozitář.
-- Odesílání přes externí formulářovou službu. Konkrétní službu vybereme před zveřejněním.
+- Odesílání přes formulářovou službu Forminit, tarif zdarma. Vlastní předmět e-mailu umí jen placený tarif, proto je předmět zatím na začátku briefu.
 - Když odeslání selže, odpovědi se neztratí a klient si brief může zkopírovat.
 
 ## Osobní údaje
@@ -116,8 +116,9 @@ Předmět e-mailu: `Brief: etiketa – [firma] – [termín]`
 
 - Dotazník klientům vyká.
 - Na rozpočet se v první verzi neptáme.
+- Briefy odesílá Forminit. Zkušební brief dorazil a je čitelný.
 - Vzhled je zatím neutrální. Vlastní styl přijde později, proto budou barvy, písma a rozestupy na jednom místě v CSS.
 
 ## Otevřené otázky
 
-- [ ] Kterou formulářovou službu použijeme?
+- [ ] Jaké jméno a kontakt uvedeme v informaci o osobních údajích?

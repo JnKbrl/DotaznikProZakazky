@@ -1,4 +1,4 @@
-// Vykreslí otázky ze souboru otazky.js, přepíná části, kontroluje odpovědi a ukáže souhrn.
+// Vykreslí otázky ze souboru otazky.js, přepíná části, kontroluje odpovědi, ukáže souhrn a spustí odeslání.
 
 const NEVIM = "Nevím";
 const NECHAM_NA_VAS = "Nechám na vás";
@@ -9,12 +9,14 @@ const uvod = document.getElementById("uvod");
 const tlacitkoZpet = document.getElementById("zpet");
 const tlacitkoPokracovat = document.getElementById("pokracovat");
 
-// Kroky jsou jednotlivé části dotazníku a za nimi souhrn.
+// Kroky jsou jednotlivé části dotazníku, za nimi souhrn a poděkování.
 const SOUHRN = DOTAZNIK.casti.length;
-const kroky = [...DOTAZNIK.casti.map((cast) => cast.id), "souhrn"];
+const HOTOVO = SOUHRN + 1;
+const kroky = [...DOTAZNIK.casti.map((cast) => cast.id), "souhrn", "hotovo"];
 
 let aktualniKrok = 0;
 let upravaZeSouhrnu = false;
+let odesilaSe = false;
 let neulozeneOdpovedi = false;
 
 // --- Pomocníci ---
@@ -279,8 +281,11 @@ function vykresliSouhrn() {
   });
   document.getElementById("souhrn-odpovedi").replaceChildren(...bloky);
 
-  const { predmet, text } = sestavBrief(casti);
-  document.getElementById("brief").textContent = `Předmět: ${predmet}\n\n${text}`;
+  const { predmet, oddily } = sestavBrief(casti);
+  document.getElementById("brief").textContent = [
+    `Předmět: ${predmet}`,
+    ...oddily.map(({ nadpis, text }) => `${nadpis}\n${text}`),
+  ].join("\n\n");
 }
 
 document.getElementById("kopirovat").addEventListener("click", async () => {
@@ -296,6 +301,30 @@ document.getElementById("kopirovat").addEventListener("click", async () => {
   }
 });
 
+// --- Odeslání ---
+
+async function odesli() {
+  if (odesilaSe) return;
+  odesilaSe = true;
+  tlacitkoPokracovat.setAttribute("aria-disabled", "true");
+  stav.textContent = "Odesílám…";
+
+  try {
+    await odesliBrief(sestavBrief(prectiVsechnyOdpovedi()));
+    neulozeneOdpovedi = false;
+    const podklady = document.querySelector('input[name="podklady"][value="Pošlu je e-mailem"]');
+    document.getElementById("pripomenuti").hidden = !podklady?.checked;
+    prejdiNaKrok(HOTOVO);
+  } catch (chyba) {
+    console.error(chyba);
+    stav.textContent =
+      "Odeslání se nepovedlo, vaše odpovědi ale zůstaly vyplněné. Zkuste to prosím znovu, nebo zkopírujte brief a pošlete mi ho e-mailem.";
+  } finally {
+    odesilaSe = false;
+    tlacitkoPokracovat.removeAttribute("aria-disabled");
+  }
+}
+
 // --- Přepínání kroků ---
 
 function ukazKrok(krok, uprava) {
@@ -306,11 +335,12 @@ function ukazKrok(krok, uprava) {
     document.getElementById(id).hidden = i !== krok;
   });
   uvod.hidden = krok > 0;
-  tlacitkoZpet.hidden = krok === 0 || uprava;
-  tlacitkoPokracovat.hidden = krok === SOUHRN;
-  tlacitkoPokracovat.textContent = uprava ? "Hotovo, zpět k souhrnu" : "Pokračovat";
-  // Dočasná hláška, než přibude odeslání.
-  stav.textContent = krok === SOUHRN ? "Odeslání připravujeme, zatím se nic neodeslalo." : "";
+  const bezOdeslani = krok === SOUHRN && !ID_FORMULARE;
+  tlacitkoZpet.hidden = krok === 0 || krok === HOTOVO || uprava;
+  tlacitkoPokracovat.hidden = krok === HOTOVO || bezOdeslani;
+  tlacitkoPokracovat.textContent =
+    krok === SOUHRN ? "Odeslat odpovědi" : uprava ? "Hotovo, zpět k souhrnu" : "Pokračovat";
+  stav.textContent = bezOdeslani ? "Odeslání připravujeme, zatím se nic neodeslalo." : "";
 }
 
 function zobrazKrok(krok, uprava = false) {
@@ -327,11 +357,11 @@ function prejdiNaKrok(krok, uprava = false) {
 
 formular.addEventListener("submit", (udalost) => {
   udalost.preventDefault();
-  if (aktualniKrok === SOUHRN) return;
+  if (aktualniKrok === HOTOVO || odesilaSe) return;
 
-  // Před souhrnem zkontrolujeme všechny části, jinak jen tu zobrazenou.
+  // Před souhrnem a před odesláním zkontrolujeme všechny části, jinak jen tu zobrazenou.
   const dalsi = upravaZeSouhrnu ? SOUHRN : aktualniKrok + 1;
-  const kontrolovane = dalsi === SOUHRN ? DOTAZNIK.casti.map((_, i) => i) : [aktualniKrok];
+  const kontrolovane = dalsi >= SOUHRN ? DOTAZNIK.casti.map((_, i) => i) : [aktualniKrok];
   // Zobrazenou část bereme první, ať klient zbytečně neskáče jinam.
   kontrolovane.sort((a, b) => (b === aktualniKrok) - (a === aktualniKrok));
   for (const krok of kontrolovane) {
@@ -342,7 +372,8 @@ formular.addEventListener("submit", (udalost) => {
       return;
     }
   }
-  prejdiNaKrok(dalsi);
+  if (dalsi === HOTOVO) odesli();
+  else prejdiNaKrok(dalsi);
 });
 
 tlacitkoZpet.addEventListener("click", () => prejdiNaKrok(aktualniKrok - 1));
