@@ -17,6 +17,12 @@
 //   moznosti    seznam možností pro typy "jedna" a "vice"
 //   nejvyse     kolik možností jde vybrat (jen typ "vice", nemusí být)
 //
+// Jak se otázka objeví v briefu (nemusí být):
+//   shrnuti     název řádku ve shrnutí na začátku briefu
+//   zeptatSe    koho se zeptat, když odpověď chybí (jinak "klient")
+//   podklady    true = patří do oddílu Podklady
+//   nezjistovat true = když odpověď chybí, nevadí
+//
 // Možnost je buď jen text, nebo { text, doplneni, samostatna }:
 //   doplneni    otázky, které se ukážou po zvolení této možnosti
 //   samostatna  true = nejde kombinovat s ostatními možnostmi
@@ -29,6 +35,7 @@ const DOTAZNIK = {
       otazky: [
         {
           id: "jmeno",
+          shrnuti: "Klient",
           popisek: "Jméno a firma",
           typ: "text",
           povinna: true,
@@ -38,6 +45,7 @@ const DOTAZNIK = {
         },
         {
           id: "email",
+          shrnuti: "E-mail",
           popisek: "E-mail",
           typ: "email",
           povinna: true,
@@ -46,12 +54,14 @@ const DOTAZNIK = {
         },
         {
           id: "telefon",
+          shrnuti: "Telefon",
           popisek: "Telefon",
           typ: "tel",
           doplnovani: "tel",
         },
         {
           id: "schvaluje",
+          shrnuti: "Schvaluje",
           popisek: "Kdo bude návrh schvalovat?",
           typ: "text",
           povinna: true,
@@ -66,6 +76,7 @@ const DOTAZNIK = {
       otazky: [
         {
           id: "co-je-produkt",
+          shrnuti: "Produkt",
           popisek: "Co je to za produkt?",
           typ: "text",
           povinna: true,
@@ -125,6 +136,7 @@ const DOTAZNIK = {
         },
         {
           id: "rozmer",
+          zeptatSe: "dodavatel obalu",
           popisek: "Jaký má mít etiketa rozměr a tvar?",
           typ: "text",
           povinna: true,
@@ -149,6 +161,7 @@ const DOTAZNIK = {
                 },
                 {
                   id: "tiskarna-pozadavky",
+                  zeptatSe: "tiskárna",
                   popisek: "Odkaz na požadavky tiskárny na tisková data",
                   typ: "text",
                   napoveda: "Tiskárny je mívají na webu. Když odkaz nemáte, nechte pole prázdné.",
@@ -168,6 +181,7 @@ const DOTAZNIK = {
         },
         {
           id: "material",
+          zeptatSe: "tiskárna",
           popisek: "Máte představu o materiálu nebo povrchu?",
           typ: "vice",
           nevim: true,
@@ -246,11 +260,12 @@ const DOTAZNIK = {
         },
         {
           id: "podklady",
+          podklady: true,
           popisek: "Jak předáte podklady: logo, písma, fotky, texty?",
           typ: "vice",
           napoveda: "Menší soubory můžete poslat jako odpověď na e-mail, ve kterém jste dostali odkaz na tento dotazník. Větší nahrajte třeba na Disk Google nebo Úschovnu a vložte odkaz.",
           moznosti: [
-            { text: "Vložím odkaz", doplneni: [{ id: "podklady-odkaz", popisek: "Odkaz na podklady", typ: "dlouhy" }] },
+            { text: "Vložím odkaz", doplneni: [{ id: "podklady-odkaz", podklady: true, popisek: "Odkaz na podklady", typ: "dlouhy" }] },
             "Pošlu je e-mailem",
           ],
         },
@@ -312,6 +327,7 @@ const DOTAZNIK = {
       otazky: [
         {
           id: "termin-dat",
+          shrnuti: "Termín tiskových dat",
           popisek: "Kdy potřebujete hotová tisková data?",
           typ: "text",
           povinna: true,
@@ -332,6 +348,7 @@ const DOTAZNIK = {
         },
         {
           id: "poznamka",
+          nezjistovat: true,
           popisek: "Je ještě něco, co je dobré vědět předem?",
           typ: "dlouhy",
         },

@@ -1,4 +1,4 @@
-// Vykreslí otázky ze souboru otazky.js, přepíná části a kontroluje odpovědi.
+// Vykreslí otázky ze souboru otazky.js, přepíná části, kontroluje odpovědi a ukáže souhrn.
 
 const NEVIM = "Nevím";
 const NECHAM_NA_VAS = "Nechám na vás";
@@ -7,8 +7,14 @@ const formular = document.getElementById("dotaznik");
 const stav = document.getElementById("stav");
 const uvod = document.getElementById("uvod");
 const tlacitkoZpet = document.getElementById("zpet");
+const tlacitkoPokracovat = document.getElementById("pokracovat");
 
-let aktualniCast = 0;
+// Kroky jsou jednotlivé části dotazníku a za nimi souhrn.
+const SOUHRN = DOTAZNIK.casti.length;
+const kroky = [...DOTAZNIK.casti.map((cast) => cast.id), "souhrn"];
+
+let aktualniKrok = 0;
+let upravaZeSouhrnu = false;
 let neulozeneOdpovedi = false;
 
 // --- Pomocníci ---
@@ -54,6 +60,27 @@ function maOdpoved(otazka) {
   if (jeVyber(otazka)) return zvoleneMoznosti(otazka).length > 0;
   return document.getElementById(otazka.id).value.trim() !== "";
 }
+
+// Vrátí odpověď jako text a zvlášť případné „Nevím“ nebo „Nechám na vás“.
+function prectiOdpoved(otazka) {
+  if (!jeVyber(otazka)) {
+    const hodnota = document.getElementById(otazka.id).value.trim();
+    return { otazka, hodnota, zvlastni: zvolenaZvlastni(otazka)[0] || "" };
+  }
+  const zvlastni = zvlastniOdpovedi(otazka);
+  const zvolene = [...zvoleneMoznosti(otazka), ...zvolenaZvlastni(otazka)];
+  return {
+    otazka,
+    hodnota: zvolene.filter((text) => !zvlastni.includes(text)).join("; "),
+    zvlastni: zvolene.find((text) => zvlastni.includes(text)) || "",
+  };
+}
+
+const prectiVsechnyOdpovedi = () =>
+  DOTAZNIK.casti.map((cast) => ({
+    nazev: cast.nazev,
+    odpovedi: viditelneOtazky(cast.otazky).map(prectiOdpoved),
+  }));
 
 // --- Vykreslení ---
 
@@ -227,58 +254,99 @@ function zkontrolujCast(cast) {
   return prvni;
 }
 
-// --- Přepínání částí ---
+// --- Souhrn ---
 
-function ukazCast(poradi) {
-  aktualniCast = poradi;
-  DOTAZNIK.casti.forEach((cast, i) => {
-    document.getElementById(cast.id).hidden = i !== poradi;
+function vykresliSouhrn() {
+  const casti = prectiVsechnyOdpovedi();
+
+  const bloky = casti.map(({ nazev, odpovedi }, poradi) => {
+    const blok = prvek("div", "", "souhrn-cast");
+    const upravit = prvek("button", "Upravit", "vedlejsi maly");
+    upravit.type = "button";
+    upravit.setAttribute("aria-label", `Upravit část ${nazev}`);
+    upravit.addEventListener("click", () => prejdiNaKrok(poradi, true));
+
+    const hlavicka = prvek("div", "", "souhrn-hlavicka");
+    hlavicka.append(prvek("h3", nazev), upravit);
+
+    const seznam = prvek("dl");
+    for (const { otazka, hodnota, zvlastni } of odpovedi) {
+      const text = [zvlastni, hodnota].filter(Boolean).join("\n");
+      seznam.append(prvek("dt", otazka.popisek), prvek("dd", text || "Nevyplněno", text ? "" : "nevyplneno"));
+    }
+    blok.append(hlavicka, seznam);
+    return blok;
   });
-  uvod.hidden = poradi > 0;
-  tlacitkoZpet.hidden = poradi === 0;
-  stav.textContent = "";
+  document.getElementById("souhrn-odpovedi").replaceChildren(...bloky);
+
+  const { predmet, text } = sestavBrief(casti);
+  document.getElementById("brief").textContent = `Předmět: ${predmet}\n\n${text}`;
 }
 
-function prejdiNaCast(poradi) {
-  ukazCast(poradi);
+document.getElementById("kopirovat").addEventListener("click", async () => {
+  const brief = document.getElementById("brief");
+  try {
+    await navigator.clipboard.writeText(brief.textContent);
+    stav.textContent = "Brief je zkopírovaný, můžete ho vložit třeba do e-mailu.";
+  } catch {
+    // Prohlížeč kopírování nepovolil: brief ukážeme a označíme.
+    brief.closest("details").open = true;
+    getSelection().selectAllChildren(brief);
+    stav.textContent = "Kopírování se nepovedlo. Text briefu je označený, zkopírujte ho prosím ručně.";
+  }
+});
+
+// --- Přepínání kroků ---
+
+function ukazKrok(krok, uprava) {
+  aktualniKrok = krok;
+  upravaZeSouhrnu = uprava;
+  if (krok === SOUHRN) vykresliSouhrn();
+  kroky.forEach((id, i) => {
+    document.getElementById(id).hidden = i !== krok;
+  });
+  uvod.hidden = krok > 0;
+  tlacitkoZpet.hidden = krok === 0 || uprava;
+  tlacitkoPokracovat.hidden = krok === SOUHRN;
+  tlacitkoPokracovat.textContent = uprava ? "Hotovo, zpět k souhrnu" : "Pokračovat";
+  // Dočasná hláška, než přibude odeslání.
+  stav.textContent = krok === SOUHRN ? "Odeslání připravujeme, zatím se nic neodeslalo." : "";
+}
+
+function zobrazKrok(krok, uprava = false) {
+  ukazKrok(krok, uprava);
   window.scrollTo(0, 0);
-  document.getElementById(DOTAZNIK.casti[poradi].id + "-nadpis").focus({ preventScroll: true });
+  document.getElementById(kroky[krok] + "-nadpis").focus({ preventScroll: true });
+}
+
+// Záznam v historii: tlačítko Zpět v prohlížeči se pak vrátí o krok, ne pryč z dotazníku.
+function prejdiNaKrok(krok, uprava = false) {
+  history.pushState({ krok, uprava }, "");
+  zobrazKrok(krok, uprava);
 }
 
 formular.addEventListener("submit", (udalost) => {
   udalost.preventDefault();
-  stav.textContent = "";
+  if (aktualniKrok === SOUHRN) return;
 
-  // Na konci zkontrolujeme všechny části, jinak jen tu zobrazenou.
-  const posledni = aktualniCast === DOTAZNIK.casti.length - 1;
-  const kontrolovane = posledni ? DOTAZNIK.casti.map((_, i) => i) : [aktualniCast];
-  for (const poradi of kontrolovane) {
-    const chybna = zkontrolujCast(DOTAZNIK.casti[poradi]);
+  // Před souhrnem zkontrolujeme všechny části, jinak jen tu zobrazenou.
+  const dalsi = upravaZeSouhrnu ? SOUHRN : aktualniKrok + 1;
+  const kontrolovane = dalsi === SOUHRN ? DOTAZNIK.casti.map((_, i) => i) : [aktualniKrok];
+  // Zobrazenou část bereme první, ať klient zbytečně neskáče jinam.
+  kontrolovane.sort((a, b) => (b === aktualniKrok) - (a === aktualniKrok));
+  for (const krok of kontrolovane) {
+    const chybna = zkontrolujCast(DOTAZNIK.casti[krok]);
     if (chybna) {
-      if (poradi !== aktualniCast) {
-        history.pushState({ cast: poradi }, "");
-        ukazCast(poradi);
-      }
+      if (krok !== aktualniKrok) prejdiNaKrok(krok, true);
       obalOtazky(chybna).querySelector("input, textarea").focus();
       return;
     }
   }
-
-  if (posledni) {
-    // Dočasná hláška, než přibude souhrn a odeslání.
-    stav.textContent = "Všechny části jsou vyplněné. Souhrn a odeslání připravujeme, zatím se nic neodeslalo.";
-    return;
-  }
-  // Záznam v historii: tlačítko Zpět v prohlížeči se pak vrátí o část, ne pryč z dotazníku.
-  history.pushState({ cast: aktualniCast + 1 }, "");
-  prejdiNaCast(aktualniCast + 1);
+  prejdiNaKrok(dalsi);
 });
 
-tlacitkoZpet.addEventListener("click", () => {
-  history.pushState({ cast: aktualniCast - 1 }, "");
-  prejdiNaCast(aktualniCast - 1);
-});
-window.addEventListener("popstate", (udalost) => prejdiNaCast(udalost.state?.cast ?? 0));
+tlacitkoZpet.addEventListener("click", () => prejdiNaKrok(aktualniKrok - 1));
+window.addEventListener("popstate", ({ state }) => zobrazKrok(state?.krok ?? 0, state?.uprava));
 
 // Odpovědi se nikam neukládají, proto se prohlížeč před zavřením stránky zeptá.
 window.addEventListener("beforeunload", (udalost) => {
@@ -288,6 +356,6 @@ window.addEventListener("beforeunload", (udalost) => {
 // --- Start ---
 
 document.getElementById("otazky").append(...DOTAZNIK.casti.map(vykresliCast));
-history.replaceState({ cast: 0 }, "");
-ukazCast(0);
+history.replaceState({ krok: 0, uprava: false }, "");
+ukazKrok(0, false);
 formular.hidden = false;

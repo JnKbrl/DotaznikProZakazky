@@ -23,8 +23,20 @@
     <!-- Otázky sem vloží app.js podle souboru otazky.js. -->
     <form id="dotaznik" novalidate hidden>
       <div id="otazky"></div>
+
+      <section id="souhrn" aria-labelledby="souhrn-nadpis" hidden>
+        <h2 id="souhrn-nadpis" tabindex="-1">Zkontrolujte své odpovědi</h2>
+        <p>Když chcete něco změnit, zvolte u dané části Upravit.</p>
+        <div id="souhrn-odpovedi"></div>
+        <details>
+          <summary>Jak bude vypadat brief, který dostanu</summary>
+          <pre id="brief"></pre>
+        </details>
+        <button type="button" id="kopirovat" class="vedlejsi">Zkopírovat brief</button>
+      </section>
+
       <div class="tlacitka">
-        <button type="submit">Pokračovat</button>
+        <button type="submit" id="pokracovat">Pokračovat</button>
         <button type="button" id="zpet" class="vedlejsi">Zpět</button>
       </div>
       <p id="stav" class="stav" role="status"></p>
@@ -32,6 +44,7 @@
   </main>
 
   <script src="otazky.js"></script>
+  <script src="brief.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
