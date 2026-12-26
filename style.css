@@ -31,6 +31,7 @@
   --velikost-zaskrtnuti: 1.25rem;
   --zaobleni: 0.375rem;
   --tloustka-okraje: 1px;
+  --stin: 0 0.25rem 1rem rgb(0 0 0 / 15%);
   --tloustka-zvyrazneni: 3px;
 }
 
@@ -154,7 +155,8 @@ fieldset .necham {
   border-left: var(--tloustka-zvyrazneni) solid var(--barva-oddeleni);
 }
 
-.doplneni > :last-child {
+.doplneni > :last-child,
+.varianta > :last-child {
   margin-bottom: 0;
 }
 
@@ -260,6 +262,202 @@ button {
   padding: var(--mezera-xs) 0;
   background: none;
   color: var(--barva-zvyrazneni);
+}
+
+/* Řádek seznamu s víc poli, například jméno a e-mail */
+.vic-sloupcu {
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.vic-sloupcu + .vic-sloupcu {
+  margin-top: var(--mezera-m);
+}
+
+.sloupec {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: var(--mezera-xs);
+}
+
+/* Našeptávač */
+.naseptavac {
+  position: relative;
+}
+
+.nabidka {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + var(--mezera-xs));
+  right: 0;
+  left: 0;
+  max-height: 16rem;
+  margin: 0;
+  padding: var(--mezera-xs) 0;
+  overflow-y: auto;
+  border: var(--tloustka-okraje) solid var(--barva-okraj);
+  border-radius: var(--zaobleni);
+  background: var(--barva-karta);
+  box-shadow: var(--stin);
+  list-style: none;
+}
+
+.nabidka li {
+  display: flex;
+  align-items: center;
+  min-height: var(--vyska-moznosti);
+  padding: var(--mezera-xs) var(--mezera-m);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.nabidka li:hover {
+  background: var(--barva-pozadi);
+}
+
+.nabidka li[aria-selected="true"] {
+  background: var(--barva-zvyrazneni);
+  color: var(--barva-text-na-akci);
+}
+
+/* Produkty: každý má vlastní kartu, varianty v ní vlastní tmavší podklad */
+section > .bez-karty {
+  padding: 0;
+  background: none;
+}
+
+.produkty,
+.produkty-karty {
+  display: grid;
+  gap: var(--mezera-m);
+}
+
+.produkty {
+  margin-top: var(--mezera-m);
+}
+
+.produkty p {
+  margin-bottom: 0;
+}
+
+.produkty .napoveda {
+  margin-bottom: var(--mezera-s);
+}
+
+.produkt {
+  min-width: 0;
+  border-radius: var(--zaobleni);
+  background: var(--barva-karta);
+}
+
+.produkt-hlavicka {
+  display: grid;
+  position: relative;
+  width: 100%;
+  padding: var(--mezera-m) var(--mezera-xl) var(--mezera-m) var(--mezera-m);
+  background: none;
+  color: var(--barva-text);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.produkt-hlavicka::after {
+  content: "+";
+  position: absolute;
+  top: var(--mezera-m);
+  right: var(--mezera-m);
+  font-weight: 600;
+}
+
+.produkt-hlavicka[aria-expanded="true"]::after {
+  content: "–";
+}
+
+.produkt-hlavicka span {
+  color: var(--barva-text-vedlejsi);
+  font-size: var(--velikost-maly);
+}
+
+.produkt-hlavicka .chybi {
+  color: var(--barva-text);
+}
+
+.produkty .stav {
+  margin: 0;
+}
+
+.produkty .stav:empty {
+  display: none;
+}
+
+.produkt-telo {
+  padding: var(--mezera-s) var(--mezera-m) var(--mezera-m);
+}
+
+.prevzato {
+  padding: var(--mezera-s) var(--mezera-m);
+  border-left: var(--tloustka-zvyrazneni) solid var(--barva-zvyrazneni);
+}
+
+.produkty .prevzato {
+  margin-bottom: var(--mezera-m);
+}
+
+h4 {
+  margin: 0;
+  font-size: var(--velikost-text);
+}
+
+.varianta {
+  margin-bottom: var(--mezera-m);
+  padding: var(--mezera-m);
+  border-radius: var(--zaobleni);
+  background: var(--barva-pozadi);
+}
+
+.hromadne:not(:empty) {
+  margin-bottom: var(--mezera-m);
+}
+
+.hromadne .pridat {
+  text-align: left;
+}
+
+.pridavani,
+.produkt-akce {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mezera-s);
+}
+
+.produkt-akce {
+  margin-top: var(--mezera-l);
+}
+
+.produkty-pocty {
+  font-weight: 600;
+}
+
+.vlozit-seznam {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.vlozit-seznam button {
+  margin-top: var(--mezera-s);
+}
+
+.zaloha {
+  margin-top: var(--mezera-m);
+  color: var(--barva-text-vedlejsi);
+  font-size: var(--velikost-maly);
+}
+
+.zaloha p {
+  margin: 0;
 }
 
 /* Kalendář */
@@ -388,7 +586,7 @@ dt {
 dd {
   margin: 0 0 var(--mezera-m);
   overflow-wrap: anywhere;
-  white-space: pre-line;
+  white-space: pre-wrap;
 }
 
 .nevyplneno {

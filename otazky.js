@@ -1,4 +1,4 @@
-// Obsah dotazníků. Texty a otázky se mění tady, logika je v app.js.
+// Obsah dotazníků. Texty a otázky se mění tady, logika je v app.js a produkty.js.
 // Nový typ projektu přidáte jako další položku do seznamu DOTAZNIKY úplně dole.
 //
 // Vlastnosti otázky:
@@ -10,17 +10,17 @@
 //               "jedna"    výběr jedné možnosti
 //               "vice"     výběr více možností
 //               "kalendar" plán termínů (kalendar.js)
+//               "produkty" karty produktů s variantami (produkty.js)
 //   povinna     true = bez odpovědi nejde pokračovat
 //   nechamNaVas true = nabídne „Nechám na vás“
+//   vPodkladech true = nabídne „Je v podkladech“ (typy "text" a "dlouhy")
 //   napoveda    vysvětlení pod otázkou (nemusí být)
 //   chyba       vlastní hláška, když povinná odpověď chybí (nemusí být)
-//   doplnovani  co má prohlížeč nabídnout k automatickému vyplnění (nemusí být)
 //   moznosti    seznam možností pro typy "jedna" a "vice"
 //   nejvyse     kolik možností jde vybrat (jen typ "vice", nemusí být)
-//   polozka     název jednoho řádku (jen typ "seznam")
+//   sloupce     pole v jednom řádku (jen typ "seznam"): [{ popisek, email, doplnovani }]
+//               email = kontroluje, že jde o e-mail, doplnovani = co má nabídnout prohlížeč
 //   pridat      text tlačítka + (jen typ "seznam")
-//   email       true = kontroluje, že jde o e-mail (typy "text" a "seznam")
-//   vzor        { tvar, chyba } = kontrola tvaru odpovědi (jen typ "text")
 //
 // Možnost je buď jen text, nebo { text, doplneni, pripomenout }:
 //   doplneni    otázky, které se ukážou po zvolení této možnosti
@@ -28,7 +28,7 @@
 //
 // Jak se otázka objeví v briefu (nemusí být):
 //   shrnuti     název řádku ve shrnutí na začátku briefu
-//   role        "zakaznik", "email" nebo "termin" = použije se v předmětu a u odesílatele
+//   role        "kontakt" nebo "termin" = použije se v předmětu a u odesílatele
 //   podklady    true = patří do oddílu Podklady
 //   rozcestnik  true = otázka jen odkrývá další, v briefu stačí odpověď na ně
 //   nezjistovat true = když odpověď chybí, nevadí
@@ -37,159 +37,23 @@
 
 const KONTAKT = {
   id: "kontakt",
-  nazev: "Kontakt a fakturace",
+  nazev: "Kontakt",
   otazky: [
     {
-      id: "fakturace",
-      popisek: "Na koho vystavím fakturu?",
-      typ: "jedna",
-      povinna: true,
-      rozcestnik: true,
-      moznosti: [
-        {
-          text: "Firma, podnikatel nebo instituce v Česku",
-          doplneni: [
-            {
-              id: "firma-nazev",
-              popisek: "Název firmy nebo jméno",
-              napoveda: "Jak má být na faktuře. U firmy nebo instituce celý název, například Pekárna Vzor s.r.o. U podnikatele jméno a příjmení.",
-              typ: "text",
-              povinna: true,
-              doplnovani: "organization",
-              shrnuti: "Zákazník",
-              role: "zakaznik",
-            },
-            {
-              id: "firma-ico",
-              popisek: "IČO",
-              typ: "text",
-              povinna: true,
-              napoveda: "Sídlo a DIČ si podle něj dohledám v registru.",
-              vzor: { tvar: /^\d{8}$/, chyba: "IČO má mít 8 číslic. Zkontrolujte ho prosím." },
-              shrnuti: "IČO",
-            },
-          ],
-        },
-        {
-          text: "Firma nebo instituce v zahraničí",
-          doplneni: [
-            {
-              id: "zahranicni-nazev",
-              popisek: "Název firmy nebo jméno",
-              napoveda: "Jak má být na faktuře. U firmy nebo instituce celý název, u podnikatele jméno a příjmení.",
-              typ: "text",
-              povinna: true,
-              doplnovani: "organization",
-              shrnuti: "Zákazník",
-              role: "zakaznik",
-            },
-            {
-              id: "zahranicni-cislo",
-              popisek: "Registrační číslo a DIČ",
-              typ: "text",
-              povinna: true,
-              napoveda: "Na Slovensku je to IČO a IČ DPH. Když DIČ nemáte, stačí registrační číslo.",
-              shrnuti: "Registrační číslo a DIČ",
-            },
-            {
-              id: "zahranicni-adresa",
-              popisek: "Adresa sídla",
-              typ: "dlouhy",
-              povinna: true,
-              doplnovani: "street-address",
-              shrnuti: "Adresa",
-            },
-          ],
-        },
-        {
-          text: "Soukromá osoba",
-          doplneni: [
-            {
-              id: "osoba-jmeno",
-              popisek: "Jméno a příjmení",
-              typ: "text",
-              povinna: true,
-              doplnovani: "name",
-              shrnuti: "Zákazník",
-              role: "zakaznik",
-            },
-            {
-              id: "osoba-adresa",
-              popisek: "Adresa",
-              typ: "dlouhy",
-              povinna: true,
-              doplnovani: "street-address",
-              shrnuti: "Adresa",
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: "email-navrhy",
-      popisek: "Na jaký e-mail mám posílat návrhy?",
+      id: "schvaluje",
+      popisek: "Kdo bude návrhy schvalovat?",
       typ: "seznam",
       povinna: true,
-      email: true,
-      polozka: "E-mail pro návrhy",
-      pridat: "Přidat další e-mail",
-      doplnovani: "email",
-      chyba: "Napište prosím aspoň jeden e-mail.",
-      shrnuti: "E-mail pro návrhy",
-      role: "email",
-    },
-    {
-      id: "email-faktura",
-      popisek: "Kam mám poslat fakturu?",
-      typ: "jedna",
-      povinna: true,
-      rozcestnik: true,
-      moznosti: [
-        "Na stejný e-mail jako návrhy",
-        {
-          text: "Na jiný e-mail",
-          doplneni: [
-            {
-              id: "email-faktura-jiny",
-              popisek: "E-mail pro fakturu",
-              typ: "seznam",
-              povinna: true,
-              email: true,
-              polozka: "E-mail pro fakturu",
-              pridat: "Přidat další e-mail",
-              chyba: "Napište prosím aspoň jeden e-mail.",
-            },
-          ],
-        },
+      napoveda: "Na tyto e-maily budu návrhy posílat.",
+      sloupce: [
+        { popisek: "Jméno a příjmení", doplnovani: "name" },
+        { popisek: "E-mail", email: true, doplnovani: "email" },
       ],
+      pridat: "Přidat dalšího člověka",
+      chyba: "Napište prosím jméno a e-mail.",
+      shrnuti: "Schvaluje",
+      role: "kontakt",
     },
-  ],
-};
-
-const PODKLADY = {
-  id: "podklady",
-  popisek: "Jak mi předáte podklady?",
-  typ: "jedna",
-  povinna: true,
-  podklady: true,
-  rozcestnik: true,
-  napoveda: "Tedy logo, brand manuál, fotky, písma nebo texty. Ideálně je nahrajte na Disk Google nebo podobné úložiště a pošlete mi odkaz.",
-  moznosti: [
-    {
-      text: "Vložím odkaz",
-      doplneni: [
-        {
-          id: "podklady-odkaz",
-          popisek: "Odkaz na podklady",
-          typ: "dlouhy",
-          povinna: true,
-          podklady: true,
-          napoveda: "Zkontrolujte prosím, že odkaz otevře každý, kdo ho má.",
-        },
-      ],
-    },
-    { text: "Pošlu je jako odpověď na e-mail, ve kterém mi přišel tento dotazník", pripomenout: true },
-    "Žádné podklady nemám",
   ],
 };
 
@@ -264,71 +128,203 @@ const TERMIN = {
   ],
 };
 
+const ZAVER = {
+  id: "zaver",
+  nazev: "Podklady a poznámky",
+  otazky: [
+    {
+      id: "podklady",
+      popisek: "Jak mi předáte podklady?",
+      typ: "jedna",
+      povinna: true,
+      podklady: true,
+      rozcestnik: true,
+      napoveda:
+        "Tedy logo, brand manuál, fotky, písma nebo texty. Ideálně je nahrajte na Disk Google nebo podobné úložiště a pošlete mi odkaz.",
+      moznosti: [
+        {
+          text: "Vložím odkaz",
+          doplneni: [
+            {
+              id: "podklady-odkaz",
+              popisek: "Odkaz na podklady",
+              typ: "dlouhy",
+              povinna: true,
+              podklady: true,
+              napoveda: "Zkontrolujte prosím, že odkaz otevře každý, kdo ho má.",
+            },
+          ],
+        },
+        { text: "Pošlu je jako odpověď na e-mail, ve kterém mi přišel tento dotazník", pripomenout: true },
+        "Žádné podklady nemám",
+      ],
+    },
+    {
+      id: "poznamky",
+      popisek: "Máte speciální požadavky nebo poznámky?",
+      typ: "dlouhy",
+      nezjistovat: true,
+      napoveda: "Cokoli, na co jsem se nezeptal a měl bych to vědět.",
+    },
+  ],
+};
+
 // --- Etikety ---
+
+// Karta produktu. Co se na etiketě objeví, se zaškrtává, možnosti mají tyto vlastnosti:
+//   id, text    název možnosti
+//   predem      true = u prvního produktu je zaškrtnutá předem
+//   necham      true = znamená „nechám na vás“
+//   pole        doplňující pole u produktu, ukáže se po zaškrtnutí
+//   uVarianty   doplňující pole u každé varianty zvlášť
+//
+// Vlastnosti pole:
+//   popisek, napoveda, typ ("text" nebo "dlouhy")
+//   vPodkladech  true = nabídne „Je v podkladech“
+//   prevzit      true = další produkt hodnotu převezme (nedávat ke složení ani čárovému kódu)
+//   nenaseptavat true = nenabízí hodnoty z jiných produktů
+//   zNazvu       true = pole se neukáže, když je objem nebo hmotnost už v názvu varianty
+const PRODUKTY = {
+  id: "produkty",
+  popisek: "Pro které produkty potřebujete etiketu?",
+  typ: "produkty",
+  povinna: true,
+  napoveda: "Vyplňte první produkt. Další od něj převezmou, co bývá stejné, a vy upravíte jen rozdíly.",
+  shrnuti: "Produkty",
+  pole: {
+    co: { popisek: "Co to je?", napoveda: "Obyčejný popis, například jahodová marmeláda." },
+    nazev: {
+      popisek: "Přesný název na etiketě",
+      napoveda: "Přesně jak má být napsaný, například Jahodový džem Extraspeciál.",
+    },
+  },
+  obsah: [
+    {
+      nazev: "Povinné údaje",
+      napoveda: "Zkontrolujte, co platí pro váš produkt. Za úplnost a správnost odpovídáte vy.",
+      moznosti: [
+        {
+          id: "slozeni",
+          text: "Složení",
+          predem: true,
+          pole: { popisek: "Složení včetně alergenů", typ: "dlouhy", vPodkladech: true },
+        },
+        {
+          id: "objem",
+          text: "Objem nebo hmotnost",
+          predem: true,
+          uVarianty: { popisek: "Objem nebo hmotnost", prevzit: true, zNazvu: true },
+        },
+        { id: "datum", text: "Místo na datum spotřeby", predem: true },
+        {
+          id: "kod",
+          text: "Čárový kód",
+          predem: true,
+          uVarianty: { popisek: "Číslo čárového kódu", vPodkladech: true, nenaseptavat: true },
+        },
+        {
+          id: "bio",
+          text: "Označení bio",
+          pole: {
+            popisek: "Jaké označení a kód kontrolní organizace?",
+            napoveda: "Například biozebra a evropský lístek, CZ-BIO-001.",
+            prevzit: true,
+          },
+        },
+        {
+          id: "recyklace",
+          text: "Symbol recyklace",
+          pole: { popisek: "Materiál obalu nebo číslo symbolu", prevzit: true },
+        },
+      ],
+    },
+    {
+      nazev: "Další prvky",
+      napoveda: "Co je v brand manuálu, vypisovat nemusíte.",
+      moznosti: [
+        { id: "slogan", text: "Slogan", pole: { popisek: "Znění sloganu", vPodkladech: true } },
+        { id: "popis", text: "Popis produktu", pole: { popisek: "Text popisu", typ: "dlouhy", vPodkladech: true } },
+        { id: "qr", text: "QR kód", pole: { popisek: "Kam má QR kód vést?" } },
+        {
+          id: "obrazek",
+          text: "Ilustrace nebo fotka",
+          pole: { popisek: "Co má na obrázku být?", vPodkladech: true },
+        },
+        { id: "jine", text: "Něco jiného", pole: { popisek: "Co dalšího?", typ: "dlouhy" } },
+        { id: "necham", text: "Další prvky nechám na vás", necham: true },
+      ],
+    },
+  ],
+  varianta: {
+    napoveda: "Každá varianta je jedna etiketa. Může to být jiná velikost, ale i speciální edice.",
+    nazev: { popisek: "Název varianty", napoveda: "Například 30 ml nebo Vánoční edice." },
+    obal: {
+      popisek: "Na čem etiketa bude?",
+      napoveda: "Ideálně odkaz na konkrétní obal u dodavatele. Když ho nemáte, obal popište.",
+    },
+    rozmerVolba: { popisek: "Jak má být etiketa velká?", konkretni: "Mám konkrétní rozměr", navrhnout: "Rozměr navrhněte vy" },
+    rozmer: { popisek: "Rozměr", napoveda: "Šířka × výška, například 80 × 50 mm. U jiného než obdélníkového tvaru připište tvar." },
+    jinak: { popisek: "Co je na ní jinak než na ostatních variantách?", napoveda: "Když se liší jen velikostí, nechte prázdné." },
+  },
+};
 
 const ETIKETA = {
   id: "etiketa",
   nazev: "Design etikety",
-  popis: "Etiketa na lahev, sklenici, krabičku nebo jiný obal.",
+  popis: "Etikety na lahve, sklenice, krabičky nebo jiné obaly.",
   nadpis: "Dotazník k návrhu etikety",
   predmet: "etiketa",
   casti: [
     KONTAKT,
     {
-      id: "technicke",
-      nazev: "Technické specifikace",
+      id: "spolecne",
+      nazev: "Společné pro všechny etikety",
       otazky: [
         {
-          id: "produkty",
-          popisek: "Pro jaký produkt etiketa bude?",
-          typ: "seznam",
-          povinna: true,
-          polozka: "Produkt",
-          pridat: "Přidat další produkt nebo variantu",
-          napoveda: "Například jahodová marmeláda. Když má mít každá příchuť vlastní etiketu, přidejte každou zvlášť.",
-          shrnuti: "Produkt",
-        },
-        {
-          id: "obal",
-          popisek: "Na čem etiketa bude?",
+          id: "vyrobce",
+          popisek: "Jaký výrobce má být na etiketách?",
           typ: "dlouhy",
           povinna: true,
-          napoveda: "Ideálně vložte odkaz na konkrétní obal u dodavatele, kde najdu jeho rozměry. Když odkaz nemáte, obal popište, například sklenice 212 ml.",
+          vPodkladech: true,
+          napoveda: "Název a adresa přesně tak, jak mají být napsané.",
         },
         {
-          id: "velikost",
-          popisek: "Jak má být etiketa velká?",
+          id: "znacka",
+          popisek: "Máte logo nebo brand manuál?",
+          typ: "jedna",
+          povinna: true,
+          napoveda: "Brand manuál je dokument, který popisuje, jak používat logo, barvy a písma vaší značky.",
+          moznosti: ["Mám logo i brand manuál, pošlu je v podkladech", "Mám jen logo, pošlu ho v podkladech", "Nemám ani jedno"],
+        },
+        {
+          id: "rada",
+          popisek: "Mají etikety vypadat jako jedna řada?",
           typ: "jedna",
           povinna: true,
           nechamNaVas: true,
           moznosti: [
             {
-              text: "Velikost je pevně daná",
+              text: "Ano, mají být na první pohled příbuzné",
               doplneni: [
                 {
-                  id: "velikost-rozmery",
-                  popisek: "Rozměry",
-                  typ: "seznam",
-                  povinna: true,
-                  polozka: "Rozměr",
-                  pridat: "Přidat další velikost",
-                  napoveda: "Šířka × výška, například 80 × 50 mm. Když etiketa není obdélníková, připište tvar.",
+                  id: "rada-rozdil",
+                  popisek: "Čím se mají lišit?",
+                  typ: "text",
+                  nechamNaVas: true,
+                  napoveda: "Například barvou nebo obrázkem ovoce.",
                 },
               ],
             },
-            {
-              text: "Velikost se od něčeho odvíjí",
-              doplneni: [
-                {
-                  id: "velikost-podle",
-                  popisek: "Podle čeho se velikost určí?",
-                  typ: "dlouhy",
-                  povinna: true,
-                  napoveda: "Například podle rovné plochy na lahvi nebo podle etikety, kterou už používáte.",
-                },
-              ],
-            },
+            "Ne, každá může být úplně jiná",
+            "Potřebuji jen jednu etiketu",
           ],
+        },
+        {
+          id: "web",
+          popisek: "Má být na všech etiketách web nebo sociální sítě?",
+          typ: "text",
+          nezjistovat: true,
+          napoveda: "Napište adresu nebo název profilu. Když ne, nechte prázdné.",
         },
         {
           id: "vystup",
@@ -355,107 +351,9 @@ const ETIKETA = {
         },
       ],
     },
-    {
-      id: "obsah",
-      nazev: "Obsah etikety",
-      otazky: [
-        {
-          id: "povinne",
-          popisek: "Co na etiketě musí být povinně?",
-          typ: "vice",
-          povinna: true,
-          napoveda: "Povinné údaje se liší podle produktu. Za jejich úplnost a správnost odpovídáte vy. Texty, které mi pošlete v podkladech, sem psát nemusíte.",
-          moznosti: [
-            {
-              text: "Složení",
-              doplneni: [{ id: "povinne-slozeni", popisek: "Složení včetně alergenů", typ: "dlouhy" }],
-            },
-            {
-              text: "Výrobce",
-              doplneni: [{ id: "povinne-vyrobce", popisek: "Název a adresa výrobce", typ: "dlouhy" }],
-            },
-            {
-              text: "Objem nebo hmotnost",
-              doplneni: [{ id: "povinne-objem", popisek: "Jaký objem nebo hmotnost?", typ: "text" }],
-            },
-            "Místo na datum spotřeby",
-            {
-              text: "Označení bio",
-              doplneni: [
-                {
-                  id: "povinne-bio",
-                  popisek: "Jaké označení a kód kontrolní organizace?",
-                  typ: "text",
-                  napoveda: "Například biozebra a evropský lístek, CZ-BIO-001.",
-                },
-              ],
-            },
-            {
-              text: "Čárový kód",
-              doplneni: [{ id: "povinne-kod", popisek: "Číslo čárového kódu", typ: "text" }],
-            },
-            {
-              text: "Symbol recyklace",
-              doplneni: [
-                { id: "povinne-recyklace", popisek: "Materiál obalu nebo číslo symbolu", typ: "text" },
-              ],
-            },
-            {
-              text: "Něco jiného",
-              doplneni: [
-                {
-                  id: "povinne-jine",
-                  popisek: "Další povinné údaje",
-                  typ: "seznam",
-                  povinna: true,
-                  polozka: "Povinný údaj",
-                  pridat: "Přidat další údaj",
-                },
-              ],
-            },
-          ],
-        },
-        {
-          id: "prvky",
-          popisek: "Co dalšího na etiketě chcete?",
-          typ: "vice",
-          nechamNaVas: true,
-          napoveda: "Co je v brand manuálu, vypisovat nemusíte.",
-          moznosti: [
-            "Logo",
-            { text: "Slogan", doplneni: [{ id: "prvky-slogan", popisek: "Znění sloganu", typ: "text" }] },
-            {
-              text: "Popis produktu",
-              doplneni: [{ id: "prvky-popis", popisek: "Text popisu", typ: "dlouhy" }],
-            },
-            {
-              text: "Web nebo sociální sítě",
-              doplneni: [{ id: "prvky-web", popisek: "Adresa webu nebo název profilu", typ: "text" }],
-            },
-            { text: "QR kód", doplneni: [{ id: "prvky-qr", popisek: "Kam má QR kód vést?", typ: "text" }] },
-            {
-              text: "Ilustrace nebo fotka",
-              doplneni: [{ id: "prvky-obrazek", popisek: "Co má na obrázku být?", typ: "text" }],
-            },
-            {
-              text: "Něco jiného",
-              doplneni: [
-                {
-                  id: "prvky-jine",
-                  popisek: "Další prvky",
-                  typ: "seznam",
-                  povinna: true,
-                  polozka: "Prvek",
-                  pridat: "Přidat další prvek",
-                },
-              ],
-            },
-          ],
-        },
-        PODKLADY,
-      ],
-    },
+    { id: "produkty-cast", nazev: "Produkty", otazky: [PRODUKTY] },
     TERMIN,
+    ZAVER,
   ],
 };
 
@@ -531,7 +429,7 @@ const BRANDING = {
           id: "konkurence",
           popisek: "Kdo je vaše konkurence?",
           typ: "seznam",
-          polozka: "Konkurent",
+          sloupce: [{ popisek: "Konkurent" }],
           pridat: "Přidat dalšího konkurenta",
           napoveda: "Název nebo odkaz na web.",
         },
@@ -599,7 +497,7 @@ const BRANDING = {
           id: "vzhled-libi",
           popisek: "Které značky se vám líbí a proč?",
           typ: "seznam",
-          polozka: "Značka, která se líbí",
+          sloupce: [{ popisek: "Značka, která se líbí" }],
           pridat: "Přidat další značku",
           napoveda: "Nemusí být z vašeho oboru. Název nebo odkaz a co se vám na ní líbí.",
         },
@@ -656,7 +554,7 @@ const BRANDING = {
                   popisek: "Co dalšího?",
                   typ: "seznam",
                   povinna: true,
-                  polozka: "Další výstup",
+                  sloupce: [{ popisek: "Další výstup" }],
                   pridat: "Přidat další",
                 },
               ],
@@ -668,16 +566,10 @@ const BRANDING = {
           popisek: "Co potřebujete jako první?",
           typ: "text",
         },
-        {
-          id: "vystupy-schvaluje",
-          popisek: "Kdo bude návrhy schvalovat?",
-          typ: "text",
-          napoveda: "Uveďte všechny, kdo mají poslední slovo.",
-        },
-        PODKLADY,
       ],
     },
     TERMIN,
+    ZAVER,
   ],
 };
 

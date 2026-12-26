@@ -33,7 +33,7 @@ function vytvorKalendar(otazka, poZmene) {
   let kurzor = nejdriv(HOTOVO); // den, na kterém stojí klávesnice
   let mesic = mesicDne(kurzor);
 
-  const obal = prvek("div", "", "kalendar");
+  const obal = prvek("div", "", "kalendar komponenta");
   obal.id = otazka.id;
   const pokyn = prvek("p", "", "napoveda");
   const prehled = prvek("div", "", "terminy");
@@ -177,7 +177,7 @@ function vytvorKalendar(otazka, poZmene) {
 
   vykresli();
 
-  obal.kalendar = {
+  obal.komponenta = {
     stav: () => terminy,
     obnov(ulozene) {
       // Mezitím mohl uběhnout čas, moc brzké termíny už neobnovujeme.
@@ -187,8 +187,13 @@ function vytvorKalendar(otazka, poZmene) {
       mesic = mesicDne(kurzor);
       vykresli();
     },
-    popis: () => (terminy[HOTOVO] === null ? "" : popisTerminu()),
-    konec: () => (terminy[HOTOVO] === null ? "" : formatDne(terminy[HOTOVO], { day: "numeric", month: "numeric", year: "numeric" })),
+    precti: () =>
+      terminy[HOTOVO] === null
+        ? { hodnota: "" }
+        : {
+            hodnota: popisTerminu(),
+            kratce: formatDne(terminy[HOTOVO], { day: "numeric", month: "numeric", year: "numeric" }),
+          },
     zaostri: () => tabulka.querySelector('[tabindex="0"]').focus(),
   };
   return obal;
