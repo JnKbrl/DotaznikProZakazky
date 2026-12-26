@@ -280,6 +280,10 @@ button[aria-disabled="true"] {
   cursor: default;
 }
 
+a {
+  color: var(--barva-zvyrazneni);
+}
+
 .udaje {
   margin-top: var(--mezera-m);
   color: var(--barva-text-vedlejsi);

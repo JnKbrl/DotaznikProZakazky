@@ -121,4 +121,4 @@ Předmět e-mailu: `Brief: etiketa – [firma] – [termín]`
 
 ## Otevřené otázky
 
-- [ ] Jaké jméno a kontakt uvedeme v informaci o osobních údajích?
+Žádné.
