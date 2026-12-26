@@ -1,8 +1,8 @@
 # Dotazník pro zakázky
 
-Webový dotazník, který od klienta zjistí vše potřebné pro návrh etikety a pošle designérovi strukturovaný brief.
+Webový dotazník, který od klienta zjistí vše potřebné pro návrh etikety nebo branding a pošle designérovi strukturovaný brief.
 
-- **Stav:** MVP hotové, čeká na zveřejnění
+- **Stav:** zveřejněno na https://dotaznik.kobrledesign.cz
 - **Zadání:** [SPEC.md](SPEC.md)
 - **Pravidla pro práci s Claude:** [CLAUDE.md](CLAUDE.md)
 
