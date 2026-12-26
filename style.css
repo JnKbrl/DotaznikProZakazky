@@ -204,6 +204,77 @@ button {
   color: var(--barva-text);
 }
 
+/* Souhrn odpovědí */
+.souhrn-cast {
+  padding: var(--mezera-m) 0;
+  border-top: var(--tloustka-okraje) solid var(--barva-oddeleni);
+}
+
+.souhrn-hlavicka {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mezera-m);
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--velikost-text);
+}
+
+.maly {
+  width: auto;
+  min-height: var(--vyska-moznosti);
+  padding: var(--mezera-xs) var(--mezera-m);
+}
+
+dl {
+  margin: var(--mezera-s) 0 0;
+}
+
+dt {
+  color: var(--barva-text-vedlejsi);
+  font-size: var(--velikost-maly);
+}
+
+dd {
+  margin: 0 0 var(--mezera-m);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.nevyplneno {
+  color: var(--barva-text-vedlejsi);
+  font-style: italic;
+}
+
+details {
+  margin-bottom: var(--mezera-m);
+  padding: var(--mezera-m) 0;
+  border-top: var(--tloustka-okraje) solid var(--barva-oddeleni);
+}
+
+summary {
+  min-height: var(--vyska-moznosti);
+  padding: var(--mezera-s) 0;
+  cursor: pointer;
+}
+
+pre {
+  margin: 0;
+  padding: var(--mezera-m);
+  border: var(--tloustka-okraje) solid var(--barva-oddeleni);
+  border-radius: var(--zaobleni);
+  font: inherit;
+  font-size: var(--velikost-maly);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+#souhrn {
+  margin-bottom: var(--mezera-s);
+}
+
 /* Obrys ukazuje, kde právě jste, při ovládání klávesnicí. */
 :focus-visible {
   outline: var(--tloustka-zvyrazneni) solid var(--barva-zvyrazneni);

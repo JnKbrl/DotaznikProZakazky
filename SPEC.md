@@ -97,7 +97,7 @@ Předmět e-mailu: `Brief: etiketa – [firma] – [termín]`
 1. **Shrnutí:** klient, produkt, termín, kdo schvaluje
 2. **Co je dané:** konkrétní odpovědi
 3. **Co mám domyslet:** odpovědi „Nechám na vás“
-4. **Co je potřeba zjistit:** odpovědi „Nevím“ a nevyplněné otázky, u každé koho se zeptat (klient / tiskárna / dodavatel obalu)
+4. **Co je potřeba zjistit:** odpovědi „Nevím“ a nevyplněné otázky (kromě závěrečné otázky 27), u každé koho se zeptat (klient / tiskárna / dodavatel obalu)
 5. **Podklady:** odkazy, nebo že je klient pošle e-mailem
 
 ## Technické řešení
