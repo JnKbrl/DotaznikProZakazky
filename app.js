@@ -135,6 +135,7 @@ function vykresliSeznam(otazka, popisy) {
       const odebrat = tlacitko("Odebrat", "vedlejsi maly", () => {
         const predchozi = radek.previousElementSibling;
         radek.remove();
+        zaznamenejZmenu();
         nastavChybu(otazka, "");
         predchozi.querySelector("input").focus();
       });
@@ -186,7 +187,7 @@ function vykresliOtazku(otazka) {
   if (otazka.typ === "kalendar") {
     obal.append(
       vytvorKalendar(otazka, () => {
-        neulozeneOdpovedi = true;
+        zaznamenejZmenu();
         nastavChybu(otazka, "");
       }),
     );
@@ -224,8 +225,6 @@ function vykresliOtazku(otazka) {
   obal.append(chyba);
 
   obal.addEventListener("input", ({ target }) => {
-    neulozeneOdpovedi = true;
-    stav.textContent = "";
     // Změny v doplňujících otázkách si hlídají ony samy.
     if (target.name !== otazka.id && target.name !== otazka.id + "-necham") return;
     nastavChybu(otazka, prekrocenyPocet(otazka));
@@ -361,6 +360,7 @@ async function odesli() {
   try {
     await odesliBrief(sestavBrief(dotaznik, prectiVsechnyOdpovedi()));
     neulozeneOdpovedi = false;
+    smazZalohu();
     const pripomenout = dotaznik.casti
       .flatMap((cast) => viditelneOtazky(cast.otazky))
       .flatMap(zvoleneMoznosti)
@@ -375,6 +375,92 @@ async function odesli() {
     odesilaSe = false;
     tlacitkoPokracovat.removeAttribute("aria-disabled");
   }
+}
+
+// --- Záloha rozepsaných odpovědí ---
+//
+// Ukládá se jen v této kartě prohlížeče (sessionStorage), aby odpovědi přežily obnovení stránky.
+// Po zavření karty nebo po odeslání zmizí.
+
+const ZALOHA = "rozepsany-dotaznik";
+
+function zaznamenejZmenu() {
+  neulozeneOdpovedi = true;
+  stav.textContent = "";
+  ulozZalohu();
+}
+
+function ulozZalohu() {
+  if (!dotaznik || jeHotovo(aktualniKrok)) return;
+  const odpovedi = {};
+  for (const [id, sekce] of vykreslene) {
+    const ulozene = { zaskrtnute: [], texty: {}, kalendare: {} };
+    for (const cast of sekce) {
+      for (const pole of cast.querySelectorAll("input, textarea")) {
+        if (pole.type === "radio" || pole.type === "checkbox") {
+          if (pole.checked) ulozene.zaskrtnute.push(pole.id);
+        } else {
+          (ulozene.texty[pole.name] ??= []).push(pole.value);
+        }
+      }
+      for (const obal of cast.querySelectorAll(".kalendar")) ulozene.kalendare[obal.id] = obal.kalendar.stav();
+    }
+    odpovedi[id] = ulozene;
+  }
+  try {
+    sessionStorage.setItem(
+      ZALOHA,
+      JSON.stringify({ dotaznik: dotaznik.id, krok: aktualniKrok, uprava: upravaZeSouhrnu, neulozeneOdpovedi, odpovedi }),
+    );
+  } catch {
+    // Prohlížeč ukládání nepovolil, dotazník funguje i bez zálohy.
+  }
+}
+
+function smazZalohu() {
+  try {
+    sessionStorage.removeItem(ZALOHA);
+  } catch {
+    // Bez ukládání není co mazat.
+  }
+}
+
+// Vrátí odpovědi ze zálohy do dotazníku. Když záloha není, vrátí null.
+function obnovZalohu() {
+  let zaloha = null;
+  try {
+    zaloha = JSON.parse(sessionStorage.getItem(ZALOHA));
+  } catch {
+    return null;
+  }
+  if (!DOTAZNIKY.some((jeden) => jeden.id === zaloha?.dotaznik)) return null;
+
+  for (const [id, { zaskrtnute, texty, kalendare }] of Object.entries(zaloha.odpovedi)) {
+    if (!DOTAZNIKY.some((jeden) => jeden.id === id)) continue;
+    nactiDotaznik(id);
+    for (const [jmeno, hodnoty] of Object.entries(texty)) {
+      const pridat = document.getElementById(jmeno + "-otazka")?.querySelector(":scope > .seznam > .pridat");
+      if (pridat) hodnoty.slice(1).forEach(() => pridat.click());
+      document.getElementsByName(jmeno).forEach((pole, i) => {
+        pole.value = hodnoty[i] ?? "";
+      });
+    }
+    for (const [idKalendare, terminy] of Object.entries(kalendare)) {
+      document.getElementById(idKalendare)?.kalendar.obnov(terminy);
+    }
+    for (const idPole of zaskrtnute) {
+      const pole = document.getElementById(idPole);
+      if (pole) pole.checked = true;
+    }
+    // Odkryje doplňující otázky u zaškrtnutých možností.
+    obalOtazek.querySelectorAll("input:checked").forEach((pole) => {
+      const blok = pole.closest(".moznost").nextElementSibling;
+      if (blok?.classList.contains("doplneni")) blok.hidden = false;
+    });
+  }
+  nactiDotaznik(zaloha.dotaznik);
+  neulozeneOdpovedi = zaloha.neulozeneOdpovedi;
+  return { krok: Math.min(zaloha.krok, kroky.indexOf("souhrn")), uprava: zaloha.uprava };
 }
 
 // --- Přepínání kroků ---
@@ -405,6 +491,7 @@ function ukazKrok(krok, uprava) {
       ? "Hotovo, zpět k souhrnu"
       : "Pokračovat";
   stav.textContent = bezOdeslani ? "Odeslání připravujeme, zatím se nic neodeslalo." : "";
+  ulozZalohu();
 }
 
 function zobrazKrok(krok, uprava = false) {
@@ -441,13 +528,14 @@ formular.addEventListener("submit", (udalost) => {
   else prejdiNaKrok(dalsi);
 });
 
+formular.addEventListener("input", zaznamenejZmenu);
 tlacitkoZpet.addEventListener("click", () => prejdiNaKrok(aktualniKrok - 1));
 window.addEventListener("popstate", ({ state }) => {
   if (state?.dotaznik) nactiDotaznik(state.dotaznik);
   zobrazKrok(state?.krok ?? VYBER, state?.uprava);
 });
 
-// Odpovědi se nikam neukládají, proto se prohlížeč před zavřením stránky zeptá.
+// Po zavření karty odpovědi zmizí, proto se prohlížeč předtím zeptá.
 window.addEventListener("beforeunload", (udalost) => {
   if (neulozeneOdpovedi) udalost.preventDefault();
 });
@@ -464,6 +552,7 @@ document.getElementById("typy").append(
     return volba;
   }),
 );
-history.replaceState({ krok: VYBER, uprava: false }, "");
-ukazKrok(VYBER, false);
+const { krok: prvniKrok, uprava: prvniUprava } = obnovZalohu() || { krok: VYBER, uprava: false };
+history.replaceState({ dotaznik: dotaznik?.id, krok: prvniKrok, uprava: prvniUprava }, "");
+ukazKrok(prvniKrok, prvniUprava);
 formular.hidden = false;

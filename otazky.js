@@ -51,7 +51,8 @@ const KONTAKT = {
           doplneni: [
             {
               id: "firma-nazev",
-              popisek: "Název",
+              popisek: "Název firmy nebo jméno",
+              napoveda: "Jak má být na faktuře. U firmy nebo instituce celý název, například Pekárna Vzor s.r.o. U podnikatele jméno a příjmení.",
               typ: "text",
               povinna: true,
               doplnovani: "organization",
@@ -74,7 +75,8 @@ const KONTAKT = {
           doplneni: [
             {
               id: "zahranicni-nazev",
-              popisek: "Název",
+              popisek: "Název firmy nebo jméno",
+              napoveda: "Jak má být na faktuře. U firmy nebo instituce celý název, u podnikatele jméno a příjmení.",
               typ: "text",
               povinna: true,
               doplnovani: "organization",
