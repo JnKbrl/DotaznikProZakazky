@@ -178,6 +178,15 @@ function vytvorKalendar(otazka, poZmene) {
   vykresli();
 
   obal.kalendar = {
+    stav: () => terminy,
+    obnov(ulozene) {
+      // Mezitím mohl uběhnout čas, moc brzké termíny už neobnovujeme.
+      if (ulozene.length !== terminy.length || ulozene.some((den, i) => den === null || den < nejdriv(i))) return;
+      terminy.splice(0, terminy.length, ...ulozene);
+      kurzor = terminy[HOTOVO];
+      mesic = mesicDne(kurzor);
+      vykresli();
+    },
     popis: () => (terminy[HOTOVO] === null ? "" : popisTerminu()),
     konec: () => (terminy[HOTOVO] === null ? "" : formatDne(terminy[HOTOVO], { day: "numeric", month: "numeric", year: "numeric" })),
     zaostri: () => tabulka.querySelector('[tabindex="0"]').focus(),

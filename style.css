@@ -1,6 +1,7 @@
 /* Vzhled na jednom místě: barvy, písma a rozestupy měňte jen tady. */
 :root {
-  --barva-pozadi: #ffffff;
+  --barva-pozadi: #eeeeec;
+  --barva-karta: #ffffff;
   --barva-text: #1f1f1f;
   --barva-text-vedlejsi: #595959;
   --barva-okraj: #767676;
@@ -82,6 +83,25 @@ section {
   margin-bottom: var(--mezera-l);
 }
 
+/* Karta: každá otázka má i s doplňujícími poli vlastní podklad, ať je vidět, co patří k sobě. */
+section > .otazka,
+.souhrn-cast {
+  margin-bottom: var(--mezera-m);
+  padding: var(--mezera-m);
+  border-radius: var(--zaobleni);
+  background: var(--barva-karta);
+}
+
+/* Nadpis skupiny by jinak prohlížeč vykreslil přes horní okraj karty. */
+legend {
+  float: left;
+  width: 100%;
+}
+
+legend + * {
+  clear: both;
+}
+
 fieldset {
   min-width: 0;
   margin: 0;
@@ -151,7 +171,7 @@ textarea {
   padding: var(--mezera-s) var(--mezera-m);
   border: var(--tloustka-okraje) solid var(--barva-okraj);
   border-radius: var(--zaobleni);
-  background: var(--barva-pozadi);
+  background: var(--barva-karta);
   color: inherit;
   font: inherit;
 }
@@ -195,7 +215,7 @@ button {
 
 .vedlejsi {
   border: var(--tloustka-okraje) solid var(--barva-okraj);
-  background: var(--barva-pozadi);
+  background: var(--barva-karta);
   color: var(--barva-text);
 }
 
@@ -338,11 +358,6 @@ td {
 }
 
 /* Souhrn odpovědí */
-.souhrn-cast {
-  padding: var(--mezera-m) 0;
-  border-top: var(--tloustka-okraje) solid var(--barva-oddeleni);
-}
-
 .souhrn-hlavicka {
   display: flex;
   align-items: center;

@@ -94,6 +94,7 @@ Předmět: `Brief: [typ projektu] – [zákazník] – [termín]`
 - Zveřejnění přes GitHub Pages z větve `main` na adrese dotaznik.kobrledesign.cz. U bezplatného účtu to vyžaduje veřejný repozitář.
 - Odesílání přes formulářovou službu Forminit, tarif zdarma. Vlastní předmět e-mailu umí jen placený tarif, proto je předmět zatím na začátku briefu.
 - Když odeslání selže, odpovědi se neztratí a klient si brief může zkopírovat.
+- Rozepsané odpovědi přežijí obnovení stránky. Drží se jen v otevřené kartě prohlížeče a po zavření karty nebo odeslání zmizí.
 
 ## Osobní údaje
 
