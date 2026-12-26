@@ -116,9 +116,9 @@ Předmět e-mailu: `Brief: etiketa – [firma] – [termín]`
 
 - Dotazník klientům vyká.
 - Na rozpočet se v první verzi neptáme.
+- Briefy odesílá Forminit. Zkušební brief dorazil a je čitelný.
 - Vzhled je zatím neutrální. Vlastní styl přijde později, proto budou barvy, písma a rozestupy na jednom místě v CSS.
 
 ## Otevřené otázky
 
-- [ ] Dorazí zkušební brief z Forminitu čitelně a stačí nám předmět uvnitř zprávy?
 - [ ] Jaké jméno a kontakt uvedeme v informaci o osobních údajích?
