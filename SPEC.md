@@ -1,6 +1,6 @@
 # SPEC: Dotazník pro zakázky
 
-Stav: schváleno pro MVP, otázky doladíme po testování · 25. 12. 2026
+Stav: MVP zveřejněné, druhá verze otázek podle typu projektu · 26. 12. 2026
 
 ## Problém
 
@@ -13,99 +13,88 @@ Klient po prvním kontaktu dostane odkaz, za zhruba 10 minut vyplní dotazník a
 Funguje to, když:
 
 - z briefu jde připravit nabídka bez dalšího zjišťování základních údajů,
-- u každé chybějící informace je jasné, kdo ji má doplnit,
+- je jasné, co ještě chybí a na co se klienta doptat,
 - dotazník zvládne vyplnit člověk, který nerozumí designu ani tisku.
 
-## Rozsah první verze
+## Rozsah
 
-**Bude umět:**
+**Umí:**
 
-- zakázky typu etikety a obaly,
+- vybrat na začátku typ projektu, podle něj se zobrazí otázky (zatím design etikety a branding, další přibudou),
 - fungovat na mobilu i počítači, v češtině,
 - zobrazovat otázky po částech, s možností vrátit se zpět,
-- možnosti „Nevím“ a „Nechám na vás“ u otázek, kde dávají smysl,
-- krátké nápovědy u méně známých pojmů,
+- ukazovat doplňující otázky, jen když jsou potřeba, a přidávat další řádky tlačítkem +,
+- možnost „Nechám na vás“ tam, kde může rozhodnout designér („Nevím“ se nepoužívá),
+- plán termínů s koly připomínek v kalendáři,
 - souhrn odpovědí ke kontrole před odesláním,
 - odeslání briefu e-mailem.
 
 **Zatím ne:**
 
-- weby, loga a jiné typy zakázek (otázky ale budou oddělené od zbytku kódu, aby šly snadno přidat),
+- weby a jiné typy zakázek,
 - nahrávání souborů (klient vloží odkaz na úložiště nebo soubory pošle e-mailem),
 - přihlašování, databáze a přehled zakázek,
 - otázku na rozpočet, výpočet ceny a jiné jazyky.
 
 ## Otázky
 
-**\*** = povinná otázka. **N** = nabízí „Nevím“. **D** = nabízí „Nechám na vás“.
-„Nevím“ i „Nechám na vás“ se u povinné otázky počítají jako odpověď.
+Přesné znění je v `otazky.js`. Ptáme se jen na to, co se nedá odvodit nebo zjistit jinak než od klienta.
 
-### 1. O vás
+### Společné části
 
-1. Jméno a firma *
-2. E-mail *
-3. Telefon
-4. Kdo bude návrh schvalovat? *
+**Kontakt a fakturace**
 
-### 2. Produkt
+- Na koho vystavit fakturu: česká firma nebo instituce (název a IČO, sídlo a DIČ dohledá designér v registru), zahraniční firma (název, registrační číslo a DIČ, adresa), soukromá osoba (jméno a adresa).
+- E-maily pro návrhy, jde jich přidat víc.
+- E-maily pro fakturu: stejné jako pro návrhy, nebo jiné.
 
-5. Co je to za produkt? *
-6. Je to nová etiketa, nebo úprava stávající? * (u úpravy: co zachovat a co změnit)
-7. Kdo si produkt kupuje a kde se prodává? * N
-8. Kolik variant potřebujete, například příchutí nebo velikostí? * N
+**Podklady:** ideálně odkaz na Disk Google nebo podobné úložiště, jinak odpověď na e-mail, ve kterém dotazník přišel.
 
-### 3. Rozměry a tisk
+**Termíny**
 
-9. Na jaký obal etiketa přijde? * N (láhev, sklenice, krabička, sáček, jiné)
-10. Jaký má mít etiketa rozměr a tvar? * N D
-    - Nápověda: když rozměr neznáte, napište rozměry obalu nebo jeho přesný název od dodavatele.
-11. Máte už tiskárnu? * (ano / ne / potřebuji poradit)
-    - Když ano: název, kontakt a odkaz na její požadavky na tisková data.
-    - Nápověda: spadávky, ořezové značky a formát souboru určuje tiskárna. Stačí kontakt, zbytek vyřeším s ní.
-12. Kolik kusů budete tisknout? N
-13. Máte představu o materiálu nebo povrchu? N D (papír, fólie, matný, lesklý, zlacení)
-14. Bude etiketa v chladu, vlhku nebo na slunci? N
+- Klient v kalendáři vybere, kdy má být hotovo. Tři kola připomínek se navrhnou sama, vždy po týdnu, a jdou posunout.
+- Mezi termíny je nejméně týden, první kolo je nejdřív za týden. Nejkratší termín je tedy za 4 týdny.
+- Dá se konečný termín posunout? Když ne, na co je navázaný.
+- Kdo spěchá, napíše termín a důvod. Kdo termín nemá, nechá ho na designérovi.
 
-### 4. Obsah etikety
+### Design etikety
 
-15. Jaké texty na etiketě musí být? * N (název, slogan, popis)
-16. Které povinné údaje na ni patří? * N (složení, alergeny, objem nebo hmotnost, výrobce, datum, čárový kód, symboly, jiné)
-    - Nápověda: povinné údaje se liší podle produktu. Za jejich úplnost a správnost odpovídá klient.
-17. V jakých jazycích má etiketa být? *
-18. Jsou texty hotové? * (ano / zčásti / ne)
-19. Které prvky se na etiketě musí objevit? N D (logo, ilustrace, fotka, QR kód, jiné)
-20. Jak předáte podklady: logo, písma, fotky, texty? (vložím odkaz / pošlu je e-mailem)
-    - Nápověda: menší soubory stačí poslat jako odpověď na e-mail s odkazem na dotazník.
+1. Kontakt a fakturace
+2. Technické specifikace: produkty a varianty, obal (ideálně odkaz na konkrétní typ u dodavatele), velikost (pevná, nebo podle čeho se odvíjí), podoba výsledného souboru (PDF s přesahem 3 mm a ořezovými značkami, nebo podle požadavků tiskárny)
+3. Obsah etikety: povinné údaje, další prvky, podklady. Za povinné údaje odpovídá klient.
+4. Termíny
 
-### 5. Vzhled
+Neptáme se na tiskárnu, počet kusů, materiál, prostředí, cílovou skupinu ani vzhled.
 
-21. Jak má etiketa působit? * D (výběr nejvýše tří vlastností)
-22. Máte dané barvy, písma nebo grafický manuál? * N
-23. Co se vám líbí? (odkazy a proč)
-24. Čemu se máme vyhnout?
+### Branding
 
-### 6. Termín
+Designér ho vyplňuje osobně s klientem na schůzce, proto je většina otázek otevřená a nepovinná.
 
-25. Kdy potřebujete hotová tisková data? * N
-26. Je termín pevný a na co je navázaný?
-27. Je ještě něco, co je dobré vědět předem?
+1. Kontakt a fakturace
+2. O značce
+3. Zákazníci a konkurence
+4. Osobnost značky
+5. Vzhled
+6. Co má vzniknout, včetně podkladů
+7. Termíny
 
 ## Výsledný brief
 
-Předmět e-mailu: `Brief: etiketa – [firma] – [termín]`
+Předmět: `Brief: [typ projektu] – [zákazník] – [termín]`
 
-1. **Shrnutí:** klient, produkt, termín, kdo schvaluje
+1. **Shrnutí:** zákazník a fakturační údaje, e-maily, produkt nebo značka, termín
 2. **Co je dané:** konkrétní odpovědi
 3. **Co mám domyslet:** odpovědi „Nechám na vás“
-4. **Co je potřeba zjistit:** odpovědi „Nevím“ a nevyplněné otázky (kromě závěrečné otázky 27), u každé koho se zeptat (klient / tiskárna / dodavatel obalu)
+4. **Co je potřeba zjistit:** nevyplněné otázky
 5. **Podklady:** odkazy, nebo že je klient pošle e-mailem
 
 ## Technické řešení
 
 - Statická stránka v HTML, CSS a JavaScriptu, bez instalace dalších nástrojů.
-- Zveřejnění přes GitHub Pages. U bezplatného účtu to vyžaduje veřejný repozitář.
+- Zveřejnění přes GitHub Pages z větve `main` na adrese dotaznik.kobrledesign.cz. U bezplatného účtu to vyžaduje veřejný repozitář.
 - Odesílání přes formulářovou službu Forminit, tarif zdarma. Vlastní předmět e-mailu umí jen placený tarif, proto je předmět zatím na začátku briefu.
 - Když odeslání selže, odpovědi se neztratí a klient si brief může zkopírovat.
+- Rozepsané odpovědi přežijí obnovení stránky. Drží se jen v otevřené kartě prohlížeče a po zavření karty nebo odeslání zmizí.
 
 ## Osobní údaje
 
