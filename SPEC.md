@@ -22,6 +22,7 @@ Funguje to, když:
 
 - zakázky typu etikety a obaly,
 - fungovat na mobilu i počítači, v češtině,
+- zobrazovat otázky po částech, s možností vrátit se zpět,
 - možnosti „Nevím“ a „Nechám na vás“ u otázek, kde dávají smysl,
 - krátké nápovědy u méně známých pojmů,
 - souhrn odpovědí ke kontrole před odesláním,

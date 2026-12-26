@@ -3,11 +3,23 @@
 // Vlastnosti otázky:
 //   id          jedinečný název bez mezer a diakritiky
 //   popisek     text otázky
-//   typ         "text", "email" nebo "tel"
+//   typ         "text"   krátká odpověď
+//               "dlouhy" delší odpověď na víc řádků
+//               "email", "tel"
+//               "jedna"  výběr jedné možnosti
+//               "vice"   výběr více možností
 //   povinna     true = bez odpovědi nejde pokračovat
+//   nevim       true = nabídne „Nevím“
+//   nechamNaVas true = nabídne „Nechám na vás“
 //   napoveda    vysvětlení pod otázkou (nemusí být)
-//   chyba       hláška, když povinná odpověď chybí
+//   chyba       vlastní hláška, když povinná odpověď chybí (nemusí být)
 //   doplnovani  co má prohlížeč nabídnout k automatickému vyplnění (nemusí být)
+//   moznosti    seznam možností pro typy "jedna" a "vice"
+//   nejvyse     kolik možností jde vybrat (jen typ "vice", nemusí být)
+//
+// Možnost je buď jen text, nebo { text, doplneni, samostatna }:
+//   doplneni    otázky, které se ukážou po zvolení této možnosti
+//   samostatna  true = nejde kombinovat s ostatními možnostmi
 
 const DOTAZNIK = {
   casti: [
@@ -36,7 +48,6 @@ const DOTAZNIK = {
           id: "telefon",
           popisek: "Telefon",
           typ: "tel",
-          povinna: false,
           doplnovani: "tel",
         },
         {
@@ -46,6 +57,279 @@ const DOTAZNIK = {
           povinna: true,
           napoveda: "Například vy, jednatel nebo kolegyně z marketingu. Pokud je vás víc, uveďte všechny.",
           chyba: "Napište prosím, kdo bude návrh schvalovat.",
+        },
+      ],
+    },
+    {
+      id: "produkt",
+      nazev: "Produkt",
+      otazky: [
+        {
+          id: "co-je-produkt",
+          popisek: "Co je to za produkt?",
+          typ: "text",
+          povinna: true,
+          napoveda: "Například jahodová marmeláda nebo svíčka ze sójového vosku.",
+        },
+        {
+          id: "nova-nebo-uprava",
+          popisek: "Je to nová etiketa, nebo úprava stávající?",
+          typ: "jedna",
+          povinna: true,
+          moznosti: [
+            "Nová etiketa",
+            {
+              text: "Úprava stávající",
+              doplneni: [
+                { id: "co-zachovat", popisek: "Co chcete zachovat?", typ: "dlouhy" },
+                { id: "co-zmenit", popisek: "Co chcete změnit?", typ: "dlouhy" },
+              ],
+            },
+          ],
+        },
+        {
+          id: "zakaznici",
+          popisek: "Kdo si produkt kupuje a kde se prodává?",
+          typ: "dlouhy",
+          povinna: true,
+          nevim: true,
+          napoveda: "Například mladé rodiny, na farmářských trzích a v e-shopu.",
+        },
+        {
+          id: "varianty",
+          popisek: "Kolik variant potřebujete, například příchutí nebo velikostí?",
+          typ: "text",
+          povinna: true,
+          nevim: true,
+          napoveda: "Například 3 příchutě, každá ve 2 velikostech.",
+        },
+      ],
+    },
+    {
+      id: "rozmery-a-tisk",
+      nazev: "Rozměry a tisk",
+      otazky: [
+        {
+          id: "obal",
+          popisek: "Na jaký obal etiketa přijde?",
+          typ: "jedna",
+          povinna: true,
+          nevim: true,
+          moznosti: [
+            "Láhev",
+            "Sklenice",
+            "Krabička",
+            "Sáček",
+            { text: "Jiný", doplneni: [{ id: "obal-jiny", popisek: "Jaký obal to je?", typ: "text" }] },
+          ],
+        },
+        {
+          id: "rozmer",
+          popisek: "Jaký má mít etiketa rozměr a tvar?",
+          typ: "text",
+          povinna: true,
+          nevim: true,
+          nechamNaVas: true,
+          napoveda: "Když rozměr neznáte, napište rozměry obalu nebo jeho přesný název od dodavatele.",
+        },
+        {
+          id: "tiskarna",
+          popisek: "Máte už tiskárnu?",
+          typ: "jedna",
+          povinna: true,
+          moznosti: [
+            {
+              text: "Ano",
+              doplneni: [
+                {
+                  id: "tiskarna-kontakt",
+                  popisek: "Název tiskárny a kontakt",
+                  typ: "dlouhy",
+                  napoveda: "Technické náležitosti tisku (spadávky, ořezové značky, formát souboru) určuje tiskárna. Stačí kontakt, zbytek vyřeším s ní.",
+                },
+                {
+                  id: "tiskarna-pozadavky",
+                  popisek: "Odkaz na požadavky tiskárny na tisková data",
+                  typ: "text",
+                  napoveda: "Tiskárny je mívají na webu. Když odkaz nemáte, nechte pole prázdné.",
+                },
+              ],
+            },
+            "Ne",
+            "Potřebuji poradit",
+          ],
+        },
+        {
+          id: "pocet-kusu",
+          popisek: "Kolik kusů budete tisknout?",
+          typ: "text",
+          nevim: true,
+          napoveda: "Stačí odhad.",
+        },
+        {
+          id: "material",
+          popisek: "Máte představu o materiálu nebo povrchu?",
+          typ: "vice",
+          nevim: true,
+          nechamNaVas: true,
+          napoveda: "Můžete vybrat víc možností.",
+          moznosti: ["Papír", "Fólie", "Matný povrch", "Lesklý povrch", "Zlacení"],
+        },
+        {
+          id: "prostredi",
+          popisek: "Bude etiketa v chladu, vlhku nebo na slunci?",
+          typ: "vice",
+          nevim: true,
+          napoveda: "Podle toho se vybírá materiál. Můžete vybrat víc možností.",
+          moznosti: ["V chladu", "Ve vlhku", "Na slunci", { text: "Nic z toho", samostatna: true }],
+        },
+      ],
+    },
+    {
+      id: "obsah-etikety",
+      nazev: "Obsah etikety",
+      otazky: [
+        {
+          id: "texty",
+          popisek: "Jaké texty na etiketě musí být?",
+          typ: "dlouhy",
+          povinna: true,
+          nevim: true,
+          napoveda: "Například název, slogan nebo popis produktu.",
+        },
+        {
+          id: "povinne-udaje",
+          popisek: "Které povinné údaje na ni patří?",
+          typ: "vice",
+          povinna: true,
+          nevim: true,
+          napoveda: "Povinné údaje se liší podle produktu. Za jejich úplnost a správnost odpovídáte vy.",
+          moznosti: [
+            "Složení",
+            "Alergeny",
+            "Objem nebo hmotnost",
+            "Výrobce",
+            "Datum spotřeby nebo trvanlivosti",
+            "Čárový kód",
+            "Symboly, například recyklace",
+            { text: "Jiné", doplneni: [{ id: "povinne-udaje-jine", popisek: "Které další údaje?", typ: "text" }] },
+          ],
+        },
+        {
+          id: "jazyky",
+          popisek: "V jakých jazycích má etiketa být?",
+          typ: "text",
+          povinna: true,
+          napoveda: "Například čeština a slovenština.",
+        },
+        {
+          id: "texty-hotove",
+          popisek: "Jsou texty hotové?",
+          typ: "jedna",
+          povinna: true,
+          moznosti: ["Ano", "Zčásti", "Ne"],
+        },
+        {
+          id: "prvky",
+          popisek: "Které prvky se na etiketě musí objevit?",
+          typ: "vice",
+          nevim: true,
+          nechamNaVas: true,
+          napoveda: "Můžete vybrat víc možností.",
+          moznosti: [
+            "Logo",
+            "Ilustrace",
+            "Fotka",
+            "QR kód",
+            { text: "Jiné", doplneni: [{ id: "prvky-jine", popisek: "Které další prvky?", typ: "text" }] },
+          ],
+        },
+        {
+          id: "podklady",
+          popisek: "Odkaz na podklady: logo, písma, fotky, texty",
+          typ: "dlouhy",
+          napoveda: "Nahrajte soubory třeba na Disk Google nebo Úschovnu a vložte sem odkaz.",
+        },
+      ],
+    },
+    {
+      id: "vzhled",
+      nazev: "Vzhled",
+      otazky: [
+        {
+          id: "pusobeni",
+          popisek: "Jak má etiketa působit?",
+          typ: "vice",
+          povinna: true,
+          nechamNaVas: true,
+          nejvyse: 3,
+          napoveda: "Vyberte nejvýše tři vlastnosti.",
+          moznosti: ["Přírodně", "Luxusně", "Hravě", "Jednoduše", "Tradičně", "Moderně", "Výrazně", "Řemeslně"],
+        },
+        {
+          id: "vizualni-styl",
+          popisek: "Máte dané barvy, písma nebo grafický manuál?",
+          typ: "jedna",
+          povinna: true,
+          nevim: true,
+          napoveda: "Grafický manuál je dokument, který popisuje, jak používat logo, barvy a písma vaší značky.",
+          moznosti: [
+            {
+              text: "Ano",
+              doplneni: [
+                {
+                  id: "vizualni-styl-popis",
+                  popisek: "Které to jsou?",
+                  typ: "dlouhy",
+                  napoveda: "Popište je nebo vložte odkaz.",
+                },
+              ],
+            },
+            "Ne",
+          ],
+        },
+        {
+          id: "libi-se",
+          popisek: "Co se vám líbí?",
+          typ: "dlouhy",
+          napoveda: "Vložte odkazy na etikety, značky nebo obrázky a připište, co se vám na nich líbí.",
+        },
+        {
+          id: "vyhnout-se",
+          popisek: "Čemu se máme vyhnout?",
+          typ: "dlouhy",
+          napoveda: "Například barvám konkurence nebo stylu, který se k vám nehodí.",
+        },
+      ],
+    },
+    {
+      id: "termin",
+      nazev: "Termín",
+      otazky: [
+        {
+          id: "termin-dat",
+          popisek: "Kdy potřebujete hotová tisková data?",
+          typ: "text",
+          povinna: true,
+          nevim: true,
+          napoveda: "Tisková data jsou hotové soubory pro tiskárnu. Na samotný tisk si nechte čas navíc. Napište datum nebo třeba „polovina března“.",
+        },
+        {
+          id: "termin-pevny",
+          popisek: "Je termín pevný?",
+          typ: "jedna",
+          moznosti: ["Ano, je pevný", "Ne, dá se posunout"],
+        },
+        {
+          id: "termin-navazany",
+          popisek: "Na co je termín navázaný?",
+          typ: "text",
+          napoveda: "Například na veletrh, začátek prodeje nebo objednaný tisk.",
+        },
+        {
+          id: "poznamka",
+          popisek: "Je ještě něco, co je dobré vědět předem?",
+          typ: "dlouhy",
         },
       ],
     },
