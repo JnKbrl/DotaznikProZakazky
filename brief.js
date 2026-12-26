@@ -52,13 +52,13 @@ function sestavBrief(casti) {
   const termin = najdi("termin-dat");
   const predmet = `Brief: etiketa – ${najdi("jmeno").hodnota} – ${termin.hodnota || "termín neznámý"}`;
 
-  const text = [
-    `1. SHRNUTÍ\n${seznam(shrnuti)}`,
-    `2. CO JE DANÉ\n${dane.join("\n\n") || "- nic"}`,
-    `3. CO MÁM DOMYSLET\n${seznam(domyslet)}`,
-    `4. CO JE POTŘEBA ZJISTIT\n${zjistitText.join("\n\n") || "- nic"}`,
-    `5. PODKLADY\n${seznam(podklady)}`,
-  ].join("\n\n");
+  const oddily = [
+    { id: "shrnuti", nadpis: "1. SHRNUTÍ", text: seznam(shrnuti) },
+    { id: "dane", nadpis: "2. CO JE DANÉ", text: dane.join("\n\n") || "- nic" },
+    { id: "domyslet", nadpis: "3. CO MÁM DOMYSLET", text: seznam(domyslet) },
+    { id: "zjistit", nadpis: "4. CO JE POTŘEBA ZJISTIT", text: zjistitText.join("\n\n") || "- nic" },
+    { id: "podklady", nadpis: "5. PODKLADY", text: seznam(podklady) },
+  ];
 
-  return { predmet, text };
+  return { jmeno: najdi("jmeno").hodnota, email: najdi("email").hodnota, predmet, oddily };
 }

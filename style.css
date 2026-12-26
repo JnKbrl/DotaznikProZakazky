@@ -275,6 +275,17 @@ pre {
   margin-bottom: var(--mezera-s);
 }
 
+button[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.udaje {
+  margin-top: var(--mezera-m);
+  color: var(--barva-text-vedlejsi);
+  font-size: var(--velikost-maly);
+}
+
 /* Obrys ukazuje, kde právě jste, při ovládání klávesnicí. */
 :focus-visible {
   outline: var(--tloustka-zvyrazneni) solid var(--barva-zvyrazneni);
