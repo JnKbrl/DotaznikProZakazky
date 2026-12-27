@@ -229,7 +229,6 @@ const zaver = (seznam) => ({
 
 // Karta produktu. Co se na etiketě objeví, se zaškrtává, možnosti mají tyto vlastnosti:
 //   id, text    název možnosti
-//   predem      true = u prvního produktu je zaškrtnutá předem
 //   necham      true = znamená „nechám na vás“
 //   pole        doplňující pole u produktu, ukáže se po zaškrtnutí
 //   uVarianty   doplňující pole u každé varianty zvlášť
@@ -267,14 +266,13 @@ const PRODUKTY = {
     {
       id: "udaje",
       nazev: "Povinné a běžné údaje",
-      napoveda: "Zkontrolujte, co platí pro váš produkt. Za úplnost a správnost odpovídáte vy.",
+      napoveda: "Zaškrtněte vše, co má na etiketě být. Za úplnost a správnost odpovídáte vy.",
       pomoc:
-        "Zaškrtněte vše, co musí na etiketě být. U balených potravin jsou obvykle povinné: název, složení se zvýrazněnými alergeny, množství, datum, šarže, výživové údaje, výrobce nebo prodejce s adresou a podle druhu i skladování, země původu, návod nebo obsah alkoholu. Malí výrobci mívají u výživových údajů výjimku. Když si nejste jistí, ověřte to u Státní zemědělské a potravinářské inspekce. Co v seznamu chybí, přidejte tlačítkem pod ním.",
+        "Zaškrtněte vše, co musí na etiketě být. U balených potravin jsou obvykle povinné: název, složení se zvýrazněnými alergeny, množství, datum, šarže, výživové údaje, výrobce nebo prodejce s adresou a podle druhu i skladování, země původu, návod nebo obsah alkoholu. Malí výrobci mívají u výživových údajů výjimku. Když si nejste jistí, ověřte to u Státní zemědělské a potravinářské inspekce. Čárový kód povinný není, chtějí ho hlavně obchody. Co v seznamu chybí, přidejte tlačítkem pod ním.",
       moznosti: [
         {
           id: "slozeni",
           text: "Složení",
-          predem: true,
           pole: {
             popisek: "Složení včetně alergenů",
             typ: "dlouhy",
@@ -285,7 +283,6 @@ const PRODUKTY = {
         {
           id: "objem",
           text: "Objem nebo hmotnost",
-          predem: true,
           uVarianty: {
             popisek: "Objem nebo hmotnost",
             prevzit: true,
@@ -293,7 +290,7 @@ const PRODUKTY = {
             pomoc: "Napište množství uvnitř obalu i s jednotkou, například 250 g.",
           },
         },
-        { id: "datum", text: "Místo na datum spotřeby", predem: true },
+        { id: "datum", text: "Místo na datum spotřeby" },
         { id: "sarze", text: "Místo na číslo šarže" },
         {
           id: "vyziva",
@@ -328,7 +325,6 @@ const PRODUKTY = {
         {
           id: "kod",
           text: "Čárový kód",
-          predem: true,
           uVarianty: {
             popisek: "Číslo čárového kódu",
             vPodkladech: true,
@@ -369,7 +365,7 @@ const PRODUKTY = {
       pomoc:
         "Čím méně prvků, tím lépe etiketa funguje. Když na něčem trváte, třeba na sloganu, QR kódu nebo obrázku, přidejte to tlačítkem a napište rovnou i znění. Jinak nechte další prvky na mně.",
       moznosti: [
-        { id: "logo", text: "Logo", predem: true },
+        { id: "logo", text: "Logo" },
         { id: "necham", text: "Další prvky nechám na vás", necham: true },
       ],
       vlastni: {

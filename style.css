@@ -415,6 +415,20 @@ textarea:hover {
   margin-top: var(--mezera-8);
 }
 
+/* Zaškrtnuté políčko, jehož hodnota se vyplňuje až u varianty */
+.moznost-s-odkazem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--mezera-12);
+}
+
+.kde-vyplnit .pridat {
+  font-size: var(--velikost-maly);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
 /* Výběr jedné možnosti: orámované řádky, zvolený je zvýrazněný */
 .moznost-radio {
   margin-top: var(--mezera-8);

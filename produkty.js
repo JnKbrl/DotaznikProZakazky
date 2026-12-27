@@ -39,7 +39,7 @@ function vytvorProdukty(otazka, poZmene) {
     otevreny: true,
     co: "",
     nazev: "",
-    zaskrtnute: moznosti.filter((moznost) => moznost.predem).map((moznost) => moznost.id),
+    zaskrtnute: [],
     texty: {},
     vPodkladech: {},
     vlastni: Object.fromEntries(otazka.obsah.map(({ id }) => [id, []])), // co klient dopsal: [{ klic, text }]
@@ -68,6 +68,10 @@ function vytvorProdukty(otazka, poZmene) {
   function chybi(produkt) {
     const seznam = [];
     if (!produkt.nazev.trim()) seznam.push("přesný název");
+    const [udaje] = otazka.obsah; // bez jediného údaje etiketa být nemůže, nejspíš je klient přehlédl
+    if (!udaje.moznosti.some((moznost) => zaskrtnuto(produkt, moznost)) && !produkt.vlastni[udaje.id].length) {
+      seznam.push("údaje na etiketě");
+    }
     for (const moznost of moznosti) {
       if (!moznost.pole || !zaskrtnuto(produkt, moznost)) continue;
       if (!produkt.texty[moznost.id]?.trim() && !produkt.vPodkladech[moznost.id]) seznam.push(naMale(moznost.text));
@@ -244,6 +248,15 @@ function vytvorProdukty(otazka, poZmene) {
       zmenaSpolecneho(produkt);
       if (moznost.pole || moznost.uVarianty) prekresli(produkt);
     });
+    if (moznost.uVarianty && policko.checked) {
+      // Hodnota se píše jinde, tak klientovi řekneme kde a dovedeme ho tam.
+      const kde = prvek("div", "", "kde-vyplnit");
+      kde.id = `${id}-kde`;
+      naplnKdeVyplnit(kde, produkt, moznost);
+      const dvojice = prvek("div", "", "moznost-s-odkazem");
+      dvojice.append(radek, kde);
+      return [dvojice];
+    }
     if (!moznost.pole || !policko.checked) return [radek];
 
     const doplneni = prvek("div", "", "doplneni");
@@ -268,6 +281,23 @@ function vytvorProdukty(otazka, poZmene) {
       }),
     );
     return [radek, doplneni];
+  }
+
+  function naplnKdeVyplnit(kde, produkt, moznost) {
+    const kVyplneni = produkt.varianty.filter((varianta) => poleVarianty(produkt, varianta).includes(moznost));
+    if (!kVyplneni.length) {
+      kde.replaceChildren(prvek("span", "Je v názvu níže", "napoveda"));
+      return;
+    }
+    // Vede na první variantu, kde údaj ještě chybí.
+    const cil = kVyplneni.find((varianta) => !varianta.texty[moznost.id]?.trim() && !varianta.vPodkladech[moznost.id]);
+    kde.replaceChildren(
+      tlacitko(cil ? "Vyplňte níže" : "Vyplněno níže", "pridat", () => {
+        const pole = document.getElementById(idVarianty(produkt, cil || kVyplneni[0], moznost.id));
+        pole.focus({ preventScroll: true });
+        pole.closest(".otazka").scrollIntoView({ block: "center" });
+      }),
+    );
   }
 
   // Údaje, které klient dopíše sám, protože v seznamu chybí.
@@ -635,6 +665,10 @@ function vytvorProdukty(otazka, poZmene) {
     for (const varianta of produkt.varianty) {
       const nadpis = document.getElementById(idVarianty(produkt, varianta, "nadpis"));
       if (nadpis) naplnNadpisVarianty(nadpis, produkt, varianta);
+    }
+    for (const moznost of uVarianty) {
+      const kde = document.getElementById(`${idPole(produkt, moznost.id)}-kde`);
+      if (kde) naplnKdeVyplnit(kde, produkt, moznost);
     }
   }
 
