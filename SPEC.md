@@ -53,9 +53,8 @@ Přesné znění je v `otazky.js`. Ptáme se jen na to, co se nedá odvodit nebo
 
 - Klient v kalendáři vybere, kdy má být hotovo. Tři kola připomínek se navrhnou sama, vždy po týdnu, a jdou posunout.
 - Mezi termíny je nejméně týden, první kolo je nejdřív za týden. Nejkratší termín je tedy za 4 týdny.
-- Dá se konečný termín posunout? Když ne, na co je navázaný.
-- Kliknutím na kolo se kalendář otevře přímo pod ním.
-- Kdo spěchá, vybere konkrétní datum a zvlášť napíše důvod. Kdo termín nemá, nechá ho na designérovi.
+- Každé datum jde vybrat v kalendáři, nebo napsat ručně. Kalendář zůstává na jednom místě, i když klient přepíná mezi koly.
+- Kdo spěchá, vybere ve stejném kalendáři konkrétní den a zvlášť napíše důvod. Kdo termín nemá, nechá ho na designérovi.
 
 ### Design etikety
 

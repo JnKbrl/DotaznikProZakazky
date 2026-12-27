@@ -6,7 +6,6 @@
 //   popisek     text otázky
 //   typ         "text"     krátká odpověď
 //               "dlouhy"   delší odpověď na víc řádků
-//               "datum"    konkrétní den, nejdřív dnešní
 //               "seznam"   víc krátkých odpovědí, další řádek se přidá tlačítkem +
 //               "jedna"    výběr jedné možnosti
 //               "vice"     výběr více možností
@@ -23,6 +22,7 @@
 //   sloupce     pole v jednom řádku (jen typ "seznam"): [{ popisek, email, doplnovani }]
 //               email = kontroluje, že jde o e-mail, doplnovani = co má nabídnout prohlížeč
 //   pridat      text tlačítka + (jen typ "seznam")
+//   jedenDen    true = jen jedno datum bez kol připomínek (jen typ "kalendar")
 //
 // Možnost je buď jen text, nebo { text, doplneni, pripomenout }:
 //   doplneni    otázky, které se ukážou po zvolení této možnosti
@@ -82,45 +82,12 @@ const TERMIN = {
               id: "termin-kalendar",
               popisek: "Plán termínů",
               pomoc:
-                "Nejdřív klikněte na den, kdy má být hotovo. Tři kola připomínek se doplní sama. Když chcete některý termín změnit, klikněte na něj v seznamu a pod ním vyberte jiný den.",
+                "Nejdřív klikněte v kalendáři na den, kdy má být hotovo. Tři kola připomínek se doplní sama. Když chcete některé změnit, klikněte na jeho název a vyberte jiný den, nebo datum přepište přímo v poli. Připomínky mi pošlete nejpozději v den daného kola.",
               typ: "kalendar",
               povinna: true,
               chyba: "Vyberte prosím v kalendáři den, kdy má být hotovo.",
               shrnuti: "Termín",
               role: "termin",
-            },
-            {
-              id: "termin-posun",
-              popisek: "Dá se konečný termín posunout?",
-              pomoc: "Zvolte Ano, když se nic nestane, pokud to bude o pár dní později. Zvolte Ne, když na datu něco závisí, třeba veletrh.",
-              typ: "jedna",
-              povinna: true,
-              moznosti: [
-                {
-                  text: "Ano",
-                  doplneni: [
-                    {
-                      id: "termin-posun-kolik",
-                      popisek: "Nejpozději do kterého dne?",
-                      typ: "datum",
-                      nezjistovat: true,
-                      pomoc: "Vyberte poslední den, kdy vám hotový návrh ještě pomůže. Když ho neznáte, nechte pole prázdné.",
-                    },
-                  ],
-                },
-                {
-                  text: "Ne, je pevný",
-                  doplneni: [
-                    {
-                      id: "termin-navazany",
-                      popisek: "Na co je navázaný?",
-                      typ: "text",
-                      napoveda: "Například na veletrh, začátek prodeje nebo objednaný tisk.",
-                      pomoc: "Napište, co se v ten den děje a proč to nejde posunout.",
-                    },
-                  ],
-                },
-              ],
             },
           ],
         },
@@ -130,10 +97,11 @@ const TERMIN = {
             {
               id: "termin-spech",
               popisek: "Do kterého dne to potřebujete?",
-              typ: "datum",
+              typ: "kalendar",
+              jedenDen: true,
               povinna: true,
-              napoveda: "Vyberte konkrétní datum. Ozvu se vám, jestli se to dá stihnout. Bude to nejspíš znamenat méně kol připomínek.",
-              pomoc: "Klikněte do pole a vyberte den, kdy nejpozději potřebujete mít hotové soubory v ruce.",
+              napoveda: "Vyberte den v kalendáři, nebo datum napište. Ozvu se vám, jestli se to dá stihnout. Bude to nejspíš znamenat méně kol připomínek.",
+              pomoc: "Vyberte den, kdy nejpozději potřebujete mít hotové soubory v ruce. Klikněte na něj v kalendáři, nebo datum napište do pole, například 15. 2.",
               chyba: "Vyberte prosím konkrétní den.",
               shrnuti: "Termín (spěchá)",
               role: "termin",
