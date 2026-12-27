@@ -189,7 +189,7 @@ function vytvorProdukty(otazka, poZmene) {
       smazChybu(id);
       zapis(pole.value);
     });
-    blok.append(popis.nenaseptavat ? pole : pripojNaseptavac(pole, navrhy, poVyberu));
+    blok.append(popis.nenaseptavat ? pole : pripojNaseptavac(pole, navrhy, poVyberu), vykresliChybu(id));
 
     if (podklady) {
       const volba = vykresliZaskrtavaci("checkbox", "", `${id}-podklady`, "Je v podkladech");
@@ -199,7 +199,6 @@ function vytvorProdukty(otazka, poZmene) {
       policko.addEventListener("input", () => podklady.zapis(policko.checked));
       blok.append(volba);
     }
-    blok.append(vykresliChybu(id));
     return blok;
   }
 
@@ -268,7 +267,7 @@ function vytvorProdukty(otazka, poZmene) {
     const id = idVarianty(produkt, varianta, "rozmerVolba");
     const skupina = prvek("fieldset", "", "otazka");
     skupina.setAttribute("aria-describedby", `${id}-chyba`);
-    skupina.append(prvek("legend", `${VARIANTA.rozmerVolba.popisek} *`, "popisek"));
+    skupina.append(prvek("legend", `${VARIANTA.rozmerVolba.popisek} *`, "popisek"), vykresliChybu(id));
     for (const volba of ["konkretni", "navrhnout"]) {
       const radek = vykresliZaskrtavaci("radio", id, `${id}-${volba}`, VARIANTA.rozmerVolba[volba]);
       const policko = radek.querySelector("input");
@@ -286,7 +285,6 @@ function vytvorProdukty(otazka, poZmene) {
         skupina.append(doplneni);
       }
     }
-    skupina.append(vykresliChybu(id));
     return skupina;
   }
 

@@ -3,6 +3,8 @@
 
 const NECHAM_NA_VAS = "Nechám na vás";
 const V_PODKLADECH = "Je v podkladech";
+const ODESLAT = "Odeslat odpovědi";
+const CHYBA_EMAILU = "Zkontrolujte prosím e-mail, měl by vypadat třeba takto: jana@example.cz.";
 
 const formular = document.getElementById("dotaznik");
 const obalOtazek = document.getElementById("otazky");
@@ -41,6 +43,12 @@ function tlacitko(text, trida, poKliknuti) {
   nove.type = "button";
   nove.addEventListener("click", poKliknuti);
   return nove;
+}
+
+// Zpráva nad hlavními tlačítky.
+function ukazStav(text, jeChyba = false) {
+  stav.textContent = text;
+  stav.classList.toggle("stav-chyba", jeChyba);
 }
 
 const naMale = (text) => text.charAt(0).toLowerCase() + text.slice(1);
@@ -113,7 +121,7 @@ const prectiVsechnyOdpovedi = () =>
 // --- Vykreslení otázek ---
 
 function vykresliZaskrtavaci(typ, jmeno, id, text) {
-  const radek = prvek("label", "", "moznost");
+  const radek = prvek("label", "", `moznost moznost-${typ}`);
   const pole = prvek("input");
   pole.type = typ;
   pole.name = jmeno;
@@ -135,6 +143,7 @@ function vykresliPole(otazka) {
 function vykresliSeznam(otazka, popisy) {
   const obal = prvek("div", "", "seznam");
   const radky = prvek("div", "", "seznam-radky");
+  let cisloPole = 0;
 
   function pridej() {
     const poradi = radky.children.length + 1;
@@ -148,8 +157,14 @@ function vykresliSeznam(otazka, popisy) {
       jedno.setAttribute("aria-label", poradi === 1 ? sloupec.popisek : `${sloupec.popisek}, řádek ${poradi}`);
       if (poradi === 1 && i === 0) jedno.id = otazka.id;
       if (!vicSloupcu) return jedno;
-      const obalPole = prvek("label", "", "sloupec");
-      obalPole.append(prvek("span", sloupec.popisek), jedno);
+      // Každé pole má vlastní chybu hned pod sebou.
+      const chyba = prvek("p", "", "chyba");
+      chyba.id = `${otazka.id}-chyba-${++cisloPole}`;
+      jedno.setAttribute("aria-describedby", `${popisy} ${chyba.id}`);
+      const popisek = prvek("label");
+      popisek.append(prvek("span", sloupec.popisek), jedno);
+      const obalPole = prvek("div", "", "sloupec");
+      obalPole.append(popisek, chyba);
       return obalPole;
     });
     radek.append(...pole);
@@ -201,9 +216,11 @@ function vykresliOtazku(otazka) {
     pole.id = otazka.id;
     pole.required = Boolean(otazka.povinna) && !otazka.nechamNaVas && !otazka.vPodkladech;
     pole.setAttribute("aria-describedby", popisy);
-    obal.append(pole);
+    obal.append(pole, chyba);
   } else {
     obal.setAttribute("aria-describedby", popisy);
+    // U výběru a kalendáře patří chyba nad možnosti, jinak by byla daleko pod nimi.
+    if (jeVyber(otazka) || otazka.typ === "kalendar") obal.append(chyba);
   }
 
   if (otazka.typ === "seznam") obal.append(vykresliSeznam(otazka, popisy));
@@ -253,7 +270,7 @@ function vykresliOtazku(otazka) {
     obal.append(volba);
   }
 
-  obal.append(chyba);
+  if (!obal.contains(chyba)) obal.append(chyba);
 
   obal.addEventListener("input", ({ target }) => {
     // Změny v doplňujících otázkách si hlídají ony samy.
@@ -279,23 +296,32 @@ function vykresliCast(cast, poradi, casti) {
   nadpis.setAttribute("aria-describedby", postup.id);
   sekce.setAttribute("aria-labelledby", nadpis.id);
 
-  sekce.append(postup, nadpis, ...cast.otazky.map(vykresliOtazku));
+  // Pruh postupu je jen pro oko, čtečkám stačí text „Část 1 z 5“.
+  const pruh = prvek("div", "", "postup-pruh");
+  pruh.setAttribute("aria-hidden", "true");
+  pruh.append(...casti.map((_, i) => prvek("span", "", i <= poradi ? "hotova" : "")));
+
+  sekce.append(postup, pruh, nadpis, ...cast.otazky.map(vykresliOtazku));
   return sekce;
 }
 
 // --- Kontrola odpovědí ---
 
 function nastavChybu(otazka, text) {
-  document.getElementById(otazka.id + "-chyba").textContent = text;
+  const vicPoli = otazka.typ === "seznam" && otazka.sloupce.length > 1; // chyby jsou u jednotlivých polí
+  document.getElementById(otazka.id + "-chyba").textContent = vicPoli ? "" : text;
   if (jeVyber(otazka) || jeKomponenta(otazka)) return;
   const radky = otazka.typ === "seznam" ? radkySeznamu(otazka) : [textovaPole(otazka)];
   const vsePrazdne = radky.flat().every((pole) => !pole.value.trim());
   radky.forEach((radek, i) => {
     const vyplnovat = radek.some((pole) => pole.value.trim()) || (vsePrazdne && i === 0);
-    for (const pole of radek) {
+    radek.forEach((pole, sloupec) => {
       const spatne = pole.validity.typeMismatch || (vyplnovat && !pole.value.trim());
       pole.setAttribute("aria-invalid", String(Boolean(text) && spatne));
-    }
+      if (!vicPoli) return;
+      const vyzva = pole.value.trim() ? CHYBA_EMAILU : `Doplňte prosím ${naMale(otazka.sloupce[sloupec].popisek)}.`;
+      pole.closest(".sloupec").querySelector(".chyba").textContent = text && spatne ? vyzva : "";
+    });
   });
 }
 
@@ -317,7 +343,7 @@ function najdiChybu(otazka) {
   }
   if (radky?.some((radek) => radek.some((text) => !text))) return "Doplňte prosím v řádku všechny údaje.";
   if (radky && textovaPole(otazka).some((pole) => pole.validity.typeMismatch)) {
-    return "Zkontrolujte prosím e-mail, měl by vypadat třeba takto: jana@example.cz.";
+    return CHYBA_EMAILU;
   }
   return prekrocenyPocet(otazka);
 }
@@ -376,12 +402,12 @@ document.getElementById("kopirovat").addEventListener("click", async () => {
   const brief = document.getElementById("brief");
   try {
     await navigator.clipboard.writeText(brief.textContent);
-    stav.textContent = "Brief je zkopírovaný, můžete ho vložit třeba do e-mailu.";
+    ukazStav("Brief je zkopírovaný, můžete ho vložit třeba do e-mailu.");
   } catch {
     // Prohlížeč kopírování nepovolil: brief ukážeme a označíme.
     brief.closest("details").open = true;
     getSelection().selectAllChildren(brief);
-    stav.textContent = "Kopírování se nepovedlo. Text briefu je označený, zkopírujte ho prosím ručně.";
+    ukazStav("Kopírování se nepovedlo. Text briefu je označený, zkopírujte ho prosím ručně.", true);
   }
 });
 
@@ -389,8 +415,10 @@ document.getElementById("kopirovat").addEventListener("click", async () => {
 
 async function odesli() {
   odesilaSe = true;
+  ukazStav("");
   tlacitkoPokracovat.setAttribute("aria-disabled", "true");
-  stav.textContent = "Odesílám…";
+  tlacitkoPokracovat.classList.add("nacita");
+  tlacitkoPokracovat.textContent = "Odesílám…";
 
   try {
     await odesliBrief(sestavBrief(dotaznik, prectiVsechnyOdpovedi()));
@@ -403,11 +431,16 @@ async function odesli() {
     prejdiNaKrok(kroky.indexOf("hotovo"));
   } catch (chyba) {
     console.error(chyba);
-    stav.textContent =
-      "Odeslání se nepovedlo, vaše odpovědi ale zůstaly vyplněné. Zkuste to prosím znovu, nebo zkopírujte brief a pošlete mi ho e-mailem.";
+    tlacitkoPokracovat.textContent = ODESLAT;
+    ukazStav(
+      "Odeslání se nepovedlo, vaše odpovědi ale zůstaly vyplněné. Zkuste to prosím znovu, nebo zkopírujte brief a pošlete mi ho e-mailem.",
+      true,
+    );
+    stav.scrollIntoView({ block: "nearest" });
   } finally {
     odesilaSe = false;
     tlacitkoPokracovat.removeAttribute("aria-disabled");
+    tlacitkoPokracovat.classList.remove("nacita");
   }
 }
 
@@ -422,7 +455,7 @@ const pruhZalohy = document.getElementById("zaloha");
 
 function zaznamenejZmenu() {
   vyplnuje = true;
-  stav.textContent = "";
+  ukazStav("");
   ulozZalohu();
 }
 
@@ -537,14 +570,15 @@ function ukazKrok(krok, uprava) {
   const bezOdeslani = jeSouhrn(krok) && !ID_FORMULARE;
   nadpisStranky.textContent = krok === VYBER ? "Dotazník k zakázce" : dotaznik.nadpis;
   uvod.hidden = krok !== 1;
+  if (krok === 1) document.getElementById(kroky[krok] + "-nadpis").after(uvod);
   tlacitkoZpet.hidden = krok === VYBER || jeHotovo(krok) || uprava;
   tlacitkoPokracovat.hidden = krok === VYBER || jeHotovo(krok) || bezOdeslani;
   tlacitkoPokracovat.textContent = jeSouhrn(krok)
-    ? "Odeslat odpovědi"
+    ? ODESLAT
     : uprava
       ? "Hotovo, zpět k souhrnu"
       : "Pokračovat";
-  stav.textContent = bezOdeslani ? "Odeslání připravujeme, zatím se nic neodeslalo." : "";
+  ukazStav(bezOdeslani ? "Odeslání připravujeme, zatím se nic neodeslalo." : "");
   ulozZalohu();
 }
 

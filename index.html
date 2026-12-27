@@ -11,10 +11,6 @@
     <header>
       <h1 id="nadpis">Dotazník k zakázce</h1>
       <p id="uvod" hidden>Otázky označené hvězdičkou (*) jsou povinné. Ostatní můžete přeskočit.</p>
-      <div id="zaloha" class="zaloha" hidden>
-        <p>Odpovědi se průběžně ukládají jen ve vašem prohlížeči. Můžete zavřít stránku a pokračovat později na stejném zařízení.</p>
-        <button type="button" id="smazat" class="pridat">Smazat a začít znovu</button>
-      </div>
     </header>
 
     <noscript>
@@ -48,11 +44,15 @@
         <p id="pripomenuti" hidden>Nezapomeňte prosím poslat podklady jako odpověď na e-mail, ve kterém jste dostali odkaz na tento dotazník.</p>
       </section>
 
+      <p id="stav" class="stav" role="status"></p>
       <div class="tlacitka">
         <button type="submit" id="pokracovat">Pokračovat</button>
         <button type="button" id="zpet" class="vedlejsi">Zpět</button>
       </div>
-      <p id="stav" class="stav" role="status"></p>
+      <div id="zaloha" class="zaloha" hidden>
+        <p>Odpovědi se průběžně ukládají jen ve vašem prohlížeči. Můžete zavřít stránku a pokračovat později na stejném zařízení.</p>
+        <button type="button" id="smazat" class="pridat">Smazat a začít znovu</button>
+      </div>
     </form>
   </main>
 

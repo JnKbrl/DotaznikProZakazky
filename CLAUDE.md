@@ -12,7 +12,7 @@ Webový dotazník pro klienty UX/grafického designéra. Co stavíme a co ne, je
 
 - Čisté HTML, CSS a JavaScript. Bez frameworků, npm a sestavování.
 - Otázky drž v samostatném datovém souboru, odděleně od logiky, aby šel snadno přidat další typ zakázky.
-- Barvy, písma a rozestupy definuj jen jako CSS proměnné na jednom místě. Vlastní vizuální styl přijde později.
+- Barvy, písma a rozestupy definuj jen jako CSS proměnné na jednom místě. Pravidla vzhledu jsou v [DESIGN.md](DESIGN.md).
 - Navrhuj nejdřív pro mobil. Formulář musí jít ovládat klávesnicí a mít popisky pro čtečky.
 - Texty pro klienty: vykání, bez odborných výrazů, nebo s nápovědou.
 
