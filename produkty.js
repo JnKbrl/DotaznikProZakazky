@@ -12,7 +12,8 @@ function vytvorProdukty(otazka, poZmene) {
   const { pole: POLE, varianta: VARIANTA } = otazka;
   const moznosti = otazka.obsah.flatMap((skupina) => skupina.moznosti);
   const uVarianty = moznosti.filter((moznost) => moznost.uVarianty);
-  const SPOLECNE = ["nazev", "obal", "rozmerVolba", "rozmer"]; // co se u variant přebírá
+  const ROZMERY = ["obal", "rozmerVolba", "rozmer", "predstava"]; // co se opravuje hromadně
+  const SPOLECNE = ["nazev", "obal", "rozmerVolba", "rozmer", "predstava"]; // co se u variant přebírá
 
   let produkty = [];
   let citac = 0;
@@ -23,13 +24,13 @@ function vytvorProdukty(otazka, poZmene) {
   obal.id = otazka.id;
   const karty = prvek("div", "", "produkty-karty");
   const pocty = prvek("p", "", "produkty-pocty");
-  const oznameni = prvek("p", "", "stav");
+  const oznameni = prvek("p", "", "zprava");
   oznameni.setAttribute("role", "status");
 
   // --- Data ---
 
   const novaVarianta = () => ({
-    klic: novyKlic(), nazev: "", obal: "", rozmerVolba: "", rozmer: "", jinak: "", texty: {}, vPodkladech: {},
+    klic: novyKlic(), nazev: "", obal: "", rozmerVolba: "", rozmer: "", predstava: "", jinak: "", texty: {}, vPodkladech: {},
   });
 
   const novyProdukt = () => ({
@@ -41,6 +42,7 @@ function vytvorProdukty(otazka, poZmene) {
     zaskrtnute: moznosti.filter((moznost) => moznost.predem).map((moznost) => moznost.id),
     texty: {},
     vPodkladech: {},
+    vlastni: Object.fromEntries(otazka.obsah.map(({ id }) => [id, []])), // co klient dopsal: [{ klic, text }]
     varianty: [novaVarianta()],
   });
 
@@ -48,8 +50,10 @@ function vytvorProdukty(otazka, poZmene) {
   const jePrazdny = (produkt) => !produkt.co.trim() && !produkt.nazev.trim();
   const jmeno = (produkt) =>
     produkt.nazev.trim() || produkt.co.trim() || `Produkt ${produkty.indexOf(produkt) + 1}`;
-  const jmenoVarianty = (produkt, varianta) =>
-    varianta.nazev.trim() || (produkt.varianty.length > 1 ? `varianta ${produkt.varianty.indexOf(varianta) + 1}` : "");
+  const cisloVarianty = (produkt, varianta) => `Varianta ${produkt.varianty.indexOf(varianta) + 1}`;
+  const vicVariant = (produkt) => produkt.varianty.length > 1;
+  // Vlastní údaje klienta, vyplněné i prázdné
+  const vlastniTexty = (produkt, skupina) => produkt.vlastni[skupina.id].map(({ text }) => text.trim());
   const zaskrtnuto = (produkt, moznost) => produkt.zaskrtnute.includes(moznost.id);
   const pocetEtiket = () => produkty.reduce((soucet, produkt) => soucet + produkt.varianty.length, 0);
 
@@ -68,11 +72,13 @@ function vytvorProdukty(otazka, poZmene) {
       if (!moznost.pole || !zaskrtnuto(produkt, moznost)) continue;
       if (!produkt.texty[moznost.id]?.trim() && !produkt.vPodkladech[moznost.id]) seznam.push(naMale(moznost.text));
     }
+    for (const skupina of otazka.obsah) {
+      if (vlastniTexty(produkt, skupina).includes("")) seznam.push(skupina.vlastni.chybi);
+    }
     for (const varianta of produkt.varianty) {
       for (const moznost of poleVarianty(produkt, varianta)) {
         if (varianta.texty[moznost.id]?.trim() || varianta.vPodkladech[moznost.id]) continue;
-        const ktera = jmenoVarianty(produkt, varianta);
-        seznam.push(naMale(moznost.text) + (ktera ? ` (${ktera})` : ""));
+        seznam.push(naMale(moznost.text) + (vicVariant(produkt) ? ` (${naMale(cisloVarianty(produkt, varianta))})` : ""));
       }
     }
     return seznam;
@@ -89,6 +95,7 @@ function vytvorProdukty(otazka, poZmene) {
 
   function prevezmi(cil, zdroj) {
     cil.zaskrtnute = [...zdroj.zaskrtnute];
+    for (const { id } of otazka.obsah) cil.vlastni[id] = zdroj.vlastni[id].map((udaj) => ({ ...udaj }));
     kopirujVybrane(cil, zdroj, moznosti.filter((moznost) => moznost.pole), (moznost) => moznost.pole);
     cil.varianty = zdroj.varianty.map((vzor) => {
       const varianta = cil.varianty.find(({ klic }) => klic === vzor.klic) || { ...novaVarianta(), klic: vzor.klic };
@@ -143,7 +150,6 @@ function vytvorProdukty(otazka, poZmene) {
   function zmena(produkt) {
     aktualizujHlavicku(produkt);
     aktualizujPocty();
-    oznameni.textContent = "";
     poZmene();
   }
 
@@ -166,9 +172,10 @@ function vytvorProdukty(otazka, poZmene) {
   // Textové pole s popiskem, nápovědou, chybou, našeptáváním a volbou „Je v podkladech“.
   function vykresliTextovePole({ id, popis, povinne, hodnota, zapis, navrhy, poVyberu, podklady }) {
     const blok = prvek("div", "", "otazka");
-    const popisek = prvek("label", popis.popisek + (povinne ? " *" : ""), "popisek");
+    const popisek = prvek("label", popis.popisek + (povinne ? "\u00a0*" : ""), "popisek");
     popisek.htmlFor = id;
     blok.append(popisek);
+    pridejPomoc(blok, popis.pomoc, popis.popisek);
 
     const popisy = [`${id}-chyba`];
     if (popis.napoveda) {
@@ -263,12 +270,57 @@ function vytvorProdukty(otazka, poZmene) {
     return [radek, doplneni];
   }
 
+  // Údaje, které klient dopíše sám, protože v seznamu chybí.
+  function vykresliVlastni(produkt, skupina) {
+    const obalVlastnich = prvek("div", "", "vlastni");
+    const udaje = () => produkt.vlastni[skupina.id];
+    udaje().forEach((udaj, i) => {
+      const radek = prvek("div", "", "seznam-radek");
+      const pole = prvek("input");
+      pole.type = "text";
+      pole.id = idPole(produkt, `vlastni-${udaj.klic}`);
+      pole.value = udaj.text;
+      pole.setAttribute("aria-label", `${skupina.vlastni.popisek} ${i + 1}`);
+      pole.addEventListener("input", () => {
+        udaj.text = pole.value;
+        zmenaSpolecneho(produkt);
+      });
+      const odebrat = tlacitko("Odebrat", "vedlejsi maly", () => {
+        produkt.vlastni[skupina.id] = udaje().filter((jiny) => jiny !== udaj);
+        zmenaSpolecneho(produkt);
+        prekresli(produkt);
+        document.getElementById(idPole(produkt, `pridat-${skupina.id}`)).focus();
+      });
+      odebrat.setAttribute("aria-label", `Odebrat: ${skupina.vlastni.popisek} ${i + 1}`);
+      radek.append(
+        pripojNaseptavac(pole, () =>
+          ostatni(produkt, true).filter((jiny) => jiny !== produkt).flatMap((jiny) => vlastniTexty(jiny, skupina)),
+        ),
+        odebrat,
+      );
+      obalVlastnich.append(radek);
+    });
+    const pridat = tlacitko(`+ ${skupina.vlastni.pridat}`, "pridat", () => {
+      const udaj = { klic: novyKlic(), text: "" };
+      udaje().push(udaj);
+      zmenaSpolecneho(produkt);
+      prekresli(produkt);
+      document.getElementById(idPole(produkt, `vlastni-${udaj.klic}`)).focus();
+    });
+    pridat.id = idPole(produkt, `pridat-${skupina.id}`);
+    obalVlastnich.append(pridat);
+    return obalVlastnich;
+  }
+
   function vykresliRozmer(produkt, varianta) {
     const id = idVarianty(produkt, varianta, "rozmerVolba");
     const skupina = prvek("fieldset", "", "otazka");
     skupina.setAttribute("aria-describedby", `${id}-chyba`);
-    skupina.append(prvek("legend", `${VARIANTA.rozmerVolba.popisek} *`, "popisek"), vykresliChybu(id));
-    for (const volba of ["konkretni", "navrhnout"]) {
+    skupina.append(prvek("legend", `${VARIANTA.rozmerVolba.popisek}\u00a0*`, "popisek"));
+    pridejPomoc(skupina, VARIANTA.rozmerVolba.pomoc, VARIANTA.rozmerVolba.popisek);
+    skupina.append(vykresliChybu(id));
+    const poleVolby = { konkretni: "rozmer", predstava: "predstava" }; // co se ukáže po zvolení
+    for (const volba of ["konkretni", "predstava", "navrhnout"]) {
       const radek = vykresliZaskrtavaci("radio", id, `${id}-${volba}`, VARIANTA.rozmerVolba[volba]);
       const policko = radek.querySelector("input");
       policko.checked = varianta.rozmerVolba === volba;
@@ -279,9 +331,9 @@ function vytvorProdukty(otazka, poZmene) {
         prekresli(produkt);
       });
       skupina.append(radek);
-      if (volba === "konkretni" && policko.checked) {
+      if (poleVolby[volba] && policko.checked) {
         const doplneni = prvek("div", "", "doplneni");
-        doplneni.append(vykresliPoleVarianty(produkt, varianta, "rozmer", true));
+        doplneni.append(vykresliPoleVarianty(produkt, varianta, poleVolby[volba], true));
         skupina.append(doplneni);
       }
     }
@@ -310,7 +362,7 @@ function vytvorProdukty(otazka, poZmene) {
       .flatMap(({ varianty }) => varianty)
       .find((jina) => jina !== varianta && stejnyNazev(jina, varianta) && jina.obal.trim());
     if (!znama || varianta.obal.trim() || varianta.rozmerVolba) return;
-    for (const vlastnost of ["obal", "rozmerVolba", "rozmer"]) varianta[vlastnost] = znama[vlastnost];
+    for (const vlastnost of ROZMERY) varianta[vlastnost] = znama[vlastnost];
     zmenaSpolecneho(produkt);
     prekresli(produkt);
   }
@@ -318,12 +370,34 @@ function vytvorProdukty(otazka, poZmene) {
   const stejnyNazev = (a, b) => a.nazev.trim() && bezDiakritiky(a.nazev) === bezDiakritiky(b.nazev);
 
   function vykresliVariantu(produkt, varianta) {
-    const vic = produkt.varianty.length > 1;
+    const vic = vicVariant(produkt);
     const blok = prvek("div", "", "varianta");
+    blok.id = idVarianty(produkt, varianta, "blok");
+    blok.dataset.produkt = produkt.klic;
+    blok.dataset.varianta = varianta.klic;
     blok.setAttribute("role", "group");
-    blok.setAttribute("aria-label", `Varianta ${produkt.varianty.indexOf(varianta) + 1}`);
+
+    // Záhlaví říká, o kterou variantu jde, i když jsou pod sebou vyplněné skoro stejně.
+    const zahlavi = prvek("div", "", "varianta-zahlavi");
+    const nadpis = prvek("h5", "", "varianta-nadpis");
+    nadpis.id = idVarianty(produkt, varianta, "nadpis");
+    nadpis.tabIndex = -1;
+    naplnNadpisVarianty(nadpis, produkt, varianta);
+    blok.setAttribute("aria-labelledby", nadpis.id);
+    zahlavi.append(nadpis);
+    if (vic) {
+      const odebrat = tlacitko("Odebrat", "vedlejsi maly", () => {
+        produkt.varianty = produkt.varianty.filter((jina) => jina !== varianta);
+        zmenaSpolecneho(produkt);
+        prekresli(produkt);
+        document.getElementById(idPole(produkt, "pridat-variantu")).focus();
+      });
+      odebrat.setAttribute("aria-label", `Odebrat variantu ${produkt.varianty.indexOf(varianta) + 1}`);
+      zahlavi.append(odebrat);
+    }
 
     blok.append(
+      zahlavi,
       vykresliPoleVarianty(produkt, varianta, "nazev", vic, () => doplnPodleNazvu(produkt, varianta)),
       vykresliPoleVarianty(produkt, varianta, "obal", true),
       vykresliRozmer(produkt, varianta),
@@ -362,19 +436,13 @@ function vytvorProdukty(otazka, poZmene) {
         blok.querySelector("input").addEventListener("input", ukazPodleNazvu);
       }
     }
-    if (vic) {
-      blok.append(
-        vykresliPoleVarianty(produkt, varianta, "jinak", false),
-        tlacitko("Odebrat variantu", "vedlejsi maly", () => {
-          produkt.varianty = produkt.varianty.filter((jina) => jina !== varianta);
-          zmenaSpolecneho(produkt);
-          prekresli(produkt);
-          document.getElementById(idPole(produkt, "pridat-variantu")).focus();
-        }),
-      );
-    }
-
+    if (vic) blok.append(vykresliPoleVarianty(produkt, varianta, "jinak", false));
     return blok;
+  }
+
+  function naplnNadpisVarianty(nadpis, produkt, varianta) {
+    nadpis.replaceChildren(prvek("span", cisloVarianty(produkt, varianta), "varianta-cislo"));
+    if (varianta.nazev.trim()) nadpis.append(" ", prvek("span", varianta.nazev.trim()));
   }
 
   function pridejVariantu(produkt, vzor) {
@@ -394,7 +462,7 @@ function vytvorProdukty(otazka, poZmene) {
       .filter(
         ({ varianta: jina }) =>
           stejnyNazev(jina, varianta) &&
-          ["obal", "rozmerVolba", "rozmer"].some((vlastnost) => jina[vlastnost].trim() !== varianta[vlastnost].trim()),
+          ROZMERY.some((vlastnost) => jina[vlastnost].trim() !== varianta[vlastnost].trim()),
       );
 
   function naplnHromadne(obalTlacitka, produkt, varianta) {
@@ -409,7 +477,7 @@ function vytvorProdukty(otazka, poZmene) {
           for (const { produkt: jiny, varianta: jina } of jineStejneVarianty(produkt, varianta)) {
             if (vlastni && jiny.zdroj) continue;
             jiny.zdroj = null;
-            for (const vlastnost of ["obal", "rozmerVolba", "rozmer"]) jina[vlastnost] = varianta[vlastnost];
+            for (const vlastnost of ROZMERY) jina[vlastnost] = varianta[vlastnost];
             synchronizuj(jiny);
             prekresli(jiny);
           }
@@ -460,17 +528,25 @@ function vytvorProdukty(otazka, poZmene) {
 
     for (const skupina of otazka.obsah) {
       const blok = prvek("fieldset", "", "otazka");
-      blok.append(prvek("legend", skupina.nazev, "popisek"), prvek("p", skupina.napoveda, "napoveda"));
-      blok.append(...skupina.moznosti.flatMap((moznost) => vykresliMoznost(produkt, moznost)));
+      blok.append(prvek("legend", skupina.nazev, "popisek"));
+      pridejPomoc(blok, skupina.pomoc, skupina.nazev);
+      blok.append(prvek("p", skupina.napoveda, "napoveda"));
+      blok.append(...skupina.moznosti.flatMap((moznost) => vykresliMoznost(produkt, moznost)), vykresliVlastni(produkt, skupina));
       telo.append(blok);
     }
 
-    const varianty = prvek("div", "", "varianty");
-    varianty.append(prvek("h4", "Varianty", "popisek"), prvek("p", VARIANTA.napoveda, "napoveda"));
+    const varianty = prvek("div", "", "varianty otazka");
+    varianty.append(prvek("h4", VARIANTA.nadpis, "popisek"));
+    pridejPomoc(varianty, VARIANTA.pomoc, VARIANTA.nadpis);
+    // Tlačítko je i nahoře, aby bylo vidět dřív, než klient začne vyplňovat.
+    varianty.append(
+      prvek("p", VARIANTA.napoveda, "napoveda"),
+      tlacitko("+ Přidat variantu", "vedlejsi maly", () => pridejVariantu(produkt)),
+    );
     varianty.append(...produkt.varianty.map((varianta) => vykresliVariantu(produkt, varianta)));
 
     const pridavani = prvek("div", "", "pridavani");
-    const pridat = tlacitko("+ Přidat variantu", "pridat", () => pridejVariantu(produkt));
+    const pridat = tlacitko("+ Přidat variantu", "vedlejsi maly", () => pridejVariantu(produkt));
     pridat.id = idPole(produkt, "pridat-variantu");
     pridavani.append(pridat);
     // Varianty z ostatních produktů, které tu ještě nejsou, jdou přidat jedním klepnutím.
@@ -481,7 +557,7 @@ function vytvorProdukty(otazka, poZmene) {
     }
     pridavani.append(
       ...nabidnute.slice(0, 6).map((znama) =>
-        tlacitko(`+ ${znama.nazev.trim()}`, "vedlejsi maly", () => pridejVariantu(produkt, znama)),
+        tlacitko(`+ ${znama.nazev.trim()}`, "pridat", () => pridejVariantu(produkt, znama)),
       ),
     );
     varianty.append(pridavani);
@@ -493,39 +569,57 @@ function vytvorProdukty(otazka, poZmene) {
         prepni(produkt, false);
         document.getElementById(idPole(produkt, "hlavicka")).scrollIntoView({ block: "nearest" });
       }),
-      tlacitko("Odebrat produkt", "vedlejsi maly", () => {
-        if (!jePrazdny(produkt) && !confirm(`Opravdu odebrat „${jmeno(produkt)}“ i s variantami?`)) return;
-        odeberProdukt(produkt);
-        prekresliVse();
-        aktualizujPocty();
-        poZmene();
-        tlacitkoPridat.focus();
-      }),
+      tlacitko("Odebrat produkt", "vedlejsi maly", () => odeberPoPotvrzeni(produkt)),
     );
     telo.append(akce);
     return telo;
   }
 
+  function odeberPoPotvrzeni(produkt) {
+    if (!jePrazdny(produkt) && !confirm(`Opravdu odebrat „${jmeno(produkt)}“ i s variantami?`)) return;
+    const nazev = jmeno(produkt);
+    odeberProdukt(produkt);
+    prekresliVse();
+    aktualizujPocty();
+    poZmene();
+    oznameni.textContent = `Produkt „${nazev}“ je odebraný.`;
+    tlacitkoPridat.focus();
+  }
+
   function vykresliKartu(produkt) {
     const karta = prvek("div", "", "produkt");
     karta.id = idPole(produkt, "karta");
+    karta.dataset.produkt = produkt.klic;
+    const zahlavi = prvek("div", "", "produkt-zahlavi");
     const nadpis = prvek("h3");
     const hlavicka = tlacitko("", "produkt-hlavicka", () => prepni(produkt, !produkt.otevreny));
     hlavicka.id = idPole(produkt, "hlavicka");
     hlavicka.setAttribute("aria-expanded", String(produkt.otevreny));
     nadpis.append(hlavicka);
     naplnHlavicku(hlavicka, produkt);
-    karta.append(nadpis);
+    zahlavi.append(nadpis);
+    if (produkty.length > 1) {
+      const odebrat = tlacitko("Odebrat", "produkt-odebrat", () => odeberPoPotvrzeni(produkt));
+      odebrat.setAttribute("aria-label", `Odebrat produkt ${jmeno(produkt)}`);
+      zahlavi.append(odebrat);
+    }
+    karta.append(zahlavi);
     if (produkt.otevreny) karta.append(vykresliTelo(produkt));
     return karta;
   }
 
   function naplnHlavicku(hlavicka, produkt) {
-    const varianty = produkt.varianty.map((varianta) => varianta.nazev.trim()).filter(Boolean);
     const nedodano = chybi(produkt);
     const dalsi = nedodano.length > 2 ? ` a další (${nedodano.length - 2})` : "";
     hlavicka.replaceChildren(prvek("strong", jmeno(produkt)));
-    if (varianty.length) hlavicka.append(prvek("span", varianty.join(", ")));
+    // Název varianty nejde splést s názvem produktu: je před ním číslo a slovo Varianty.
+    if (vicVariant(produkt) || produkt.varianty[0].nazev.trim()) {
+      const prehled = prvek("span", vicVariant(produkt) ? "Varianty: " : "Varianta: ", "produkt-varianty");
+      produkt.varianty.forEach((varianta, i) => {
+        prehled.append(prvek("span", `${i + 1}. ${varianta.nazev.trim() || "bez názvu"}`, "stitek"), " ");
+      });
+      hlavicka.append(prehled);
+    }
     if (!jePrazdny(produkt)) {
       hlavicka.append(
         nedodano.length
@@ -538,11 +632,129 @@ function vytvorProdukty(otazka, poZmene) {
   function aktualizujHlavicku(produkt) {
     const hlavicka = document.getElementById(idPole(produkt, "hlavicka"));
     if (hlavicka) naplnHlavicku(hlavicka, produkt);
+    for (const varianta of produkt.varianty) {
+      const nadpis = document.getElementById(idVarianty(produkt, varianta, "nadpis"));
+      if (nadpis) naplnNadpisVarianty(nadpis, produkt, varianta);
+    }
   }
 
   function aktualizujPocty() {
     pocty.textContent = `Celkem ${sklonuj(produkty.length, "produkt", "produkty", "produktů")}, ${sklonuj(pocetEtiket(), "etiketa", "etikety", "etiket")}`;
+    vykresliMapu();
   }
+
+  // --- Přehled produktů, který klientovi pořád ukazuje, kde je ---
+  // Na počítači je vedle formuláře, na mobilu jako lišta nahoře, která se rozbalí.
+
+  const mapa = prvek("nav", "", "mapa");
+  mapa.setAttribute("aria-label", "Přehled produktů");
+  const mapaPrepinac = tlacitko("", "mapa-prepinac", () => rozbalMapu(mapaSeznam.classList.contains("sbaleny")));
+  const mapaSeznam = prvek("ul", "", "mapa-seznam sbaleny");
+  mapaSeznam.id = `${otazka.id}-mapa`;
+  mapaPrepinac.setAttribute("aria-controls", mapaSeznam.id);
+  const mapaObsah = prvek("div", "", "mapa-obsah");
+  mapaObsah.append(mapaPrepinac, mapaSeznam);
+  mapa.append(mapaObsah);
+  rozbalMapu(false);
+
+  let misto = { produkt: null, varianta: null }; // klíče toho, na co se klient dívá
+
+  function rozbalMapu(rozbalit) {
+    mapaSeznam.classList.toggle("sbaleny", !rozbalit);
+    mapaPrepinac.setAttribute("aria-expanded", String(rozbalit));
+  }
+
+  function vykresliMapu() {
+    // S jedním produktem a jednou variantou není co hledat.
+    mapa.hidden = pocetEtiket() < 2;
+    mapaSeznam.replaceChildren(
+      ...produkty.map((produkt, i) => {
+        const polozka = prvek("li");
+        const odkaz = tlacitko(`${i + 1}. ${jmeno(produkt)}`, "mapa-produkt", () => skocNa(produkt));
+        odkaz.dataset.produkt = produkt.klic;
+        polozka.append(odkaz);
+        const podseznam = prvek("ul");
+        for (const varianta of produkt.varianty) {
+          const radek = prvek("li");
+          const nazev = [cisloVarianty(produkt, varianta), varianta.nazev.trim()].filter(Boolean).join(": ");
+          const odkazVarianty = tlacitko(nazev, "mapa-varianta", () => skocNa(produkt, varianta));
+          odkazVarianty.dataset.produkt = produkt.klic;
+          odkazVarianty.dataset.varianta = varianta.klic;
+          radek.append(odkazVarianty);
+          podseznam.append(radek);
+        }
+        polozka.append(podseznam);
+        return polozka;
+      }),
+    );
+    zvyrazniMisto();
+  }
+
+  function skocNa(produkt, varianta) {
+    rozbalMapu(false);
+    if (!produkt.otevreny) {
+      produkt.otevreny = true;
+      prekresli(produkt);
+      poZmene();
+    }
+    const cil = varianta ? idVarianty(produkt, varianta, "blok") : idPole(produkt, "karta");
+    const zamerit = varianta ? idVarianty(produkt, varianta, "nadpis") : idPole(produkt, "hlavicka");
+    document.getElementById(zamerit).focus({ preventScroll: true });
+    document.getElementById(cil).scrollIntoView({ block: "start" });
+  }
+
+  // Místo určuje pole, které klient vyplňuje. Když ho odscrolloval, tak to, co je nahoře na obrazovce.
+  function zjistiMisto() {
+    if (mapa.hidden || !obal.offsetParent) return;
+    const cara = innerHeight / 3;
+    const videt = (prvekStranky) => {
+      const { top, bottom } = prvekStranky.getBoundingClientRect();
+      return bottom > 0 && top < innerHeight;
+    };
+    const pole = document.activeElement;
+    const zPole = karty.contains(pole) && videt(pole) ? pole.closest("[data-varianta], [data-produkt]") : null;
+    const nad = [...karty.querySelectorAll("[data-produkt]")].filter((blok) => blok.getBoundingClientRect().top <= cara);
+    const blok = zPole || nad.at(-1) || karty.firstElementChild;
+    misto = { produkt: blok.dataset.produkt, varianta: blok.dataset.varianta || null };
+    zvyrazniMisto();
+  }
+
+  function zvyrazniMisto() {
+    const produkt = najdiProdukt(misto.produkt) || produkty[0];
+    const varianta = produkt.varianty.find(({ klic }) => klic === misto.varianta);
+    for (const odkaz of mapaSeznam.querySelectorAll("button")) {
+      const tady = odkaz.dataset.varianta
+        ? odkaz.dataset.produkt === produkt.klic && odkaz.dataset.varianta === varianta?.klic
+        : odkaz.dataset.produkt === produkt.klic;
+      if (tady) odkaz.setAttribute("aria-current", "true");
+      else odkaz.removeAttribute("aria-current");
+    }
+    // Varianty ukazujeme jen u produktu, na který se klient dívá, jinak by byl seznam nepřehledný.
+    [...mapaSeznam.children].forEach((polozka, i) => {
+      polozka.lastElementChild.hidden = produkty[i] !== produkt;
+    });
+    mapaPrepinac.replaceChildren(
+      prvek("span", `Produkt ${produkty.indexOf(produkt) + 1} z ${produkty.length}`, "mapa-poradi"),
+      prvek("strong", jmeno(produkt)),
+    );
+    if (varianta) {
+      mapaPrepinac.append(
+        prvek("span", [cisloVarianty(produkt, varianta), varianta.nazev.trim()].filter(Boolean).join(": "), "mapa-poradi"),
+      );
+    }
+  }
+
+  let cekaMisto = false;
+  function naplanujMisto() {
+    if (cekaMisto) return;
+    cekaMisto = true;
+    requestAnimationFrame(() => {
+      cekaMisto = false;
+      zjistiMisto();
+    });
+  }
+  window.addEventListener("scroll", naplanujMisto, { passive: true });
+  karty.addEventListener("focusin", naplanujMisto);
 
   // Překreslí kartu a nechá klávesnici na stejném místě.
   function prekresli(produkt) {
@@ -571,48 +783,116 @@ function vytvorProdukty(otazka, poZmene) {
       produkt.otevreny = false;
     });
     const produkt = pridejProdukt();
+    oznameni.textContent = "";
     prekresliVse();
     zmena(produkt);
     document.getElementById(idPole(produkt, "karta")).scrollIntoView({ block: "start" });
     document.getElementById(idPole(produkt, "co")).focus({ preventScroll: true });
   });
 
-  const seznam = prvek("details", "", "vlozit-seznam");
-  const poleSeznamu = prvek("textarea");
-  poleSeznamu.id = `${otazka.id}-seznam`;
-  poleSeznamu.rows = 5;
-  const popisekSeznamu = prvek("label", "Každý produkt na nový řádek", "popisek");
-  popisekSeznamu.htmlFor = poleSeznamu.id;
-  seznam.append(
-    prvek("summary", "Máte produktů víc? Vložte jejich seznam"),
-    popisekSeznamu,
-    prvek("p", "Můžete ho zkopírovat i z tabulky. Když má dva sloupce, druhý použiju jako přesný název na etiketě.", "napoveda"),
-    poleSeznamu,
-    tlacitko("Přidat produkty ze seznamu", "vedlejsi maly", () => {
-      const radky = poleSeznamu.value
-        .split("\n")
-        .map((radek) => radek.split("\t").map((bunka) => bunka.trim()))
-        .filter(([co, nazev]) => co || nazev);
-      if (!radky.length) {
-        poleSeznamu.focus();
-        return;
-      }
-      radky.forEach(([co, nazev = ""], i) => {
-        const prvni = produkty[0];
-        if (i === 0 && produkty.length === 1 && jePrazdny(prvni)) Object.assign(prvni, { co, nazev });
-        else pridejProdukt({ co, nazev, otevreny: false });
-      });
-      poleSeznamu.value = "";
-      chyby.clear();
-      seznam.open = false;
-      prekresliVse();
-      zmena(produkty[0]);
-      oznameni.textContent = `Přidáno: ${sklonuj(radky.length, "produkt", "produkty", "produktů")}. Vyplňte první, ostatní od něj převezmou společné údaje.`;
-      document.getElementById(idPole(produkty[0], "hlavicka")).focus();
-    }),
+  // Víc produktů najednou: řádky se dvěma poli, do kterých jde vložit i celý sloupec z tabulky.
+  const hromadne = prvek("div", "", "hromadne-pridani");
+  const otevriSeznam = tlacitko("+ Přidat víc produktů najednou", "vedlejsi", () => ukazSeznam(panelSeznamu.hidden));
+  otevriSeznam.setAttribute("aria-controls", `${otazka.id}-seznam`);
+  const panelSeznamu = prvek("div", "", "hromadne-panel otazka");
+  panelSeznamu.id = `${otazka.id}-seznam`;
+  panelSeznamu.setAttribute("role", "group");
+  const nadpisSeznamu = prvek("h3", "Každý řádek je jeden produkt", "popisek");
+  nadpisSeznamu.id = `${otazka.id}-seznam-nadpis`;
+  panelSeznamu.setAttribute("aria-labelledby", nadpisSeznamu.id);
+  const radkySeznamu = prvek("div", "", "hromadne-radky");
+  const chybaSeznamu = prvek("p", "", "chyba");
+  chybaSeznamu.setAttribute("role", "alert");
+  panelSeznamu.append(nadpisSeznamu);
+  pridejPomoc(
+    panelSeznamu,
+    "Do prvního pole napište, co to je. Druhé pole vyplňte, jen když už znáte přesný název na etiketě. Když máte seznam v Excelu, zkopírujte ho a vložte do prvního pole, řádky se vyplní samy.",
+    "Přidat víc produktů najednou",
   );
+  panelSeznamu.append(
+    prvek("p", "Seznam z tabulky můžete zkopírovat a vložit celý do prvního pole.", "napoveda"),
+    radkySeznamu,
+    tlacitko("+ Další řádek", "pridat", () => pridejRadek().focus()),
+    chybaSeznamu,
+    tlacitko("Přidat tyto produkty", "vedlejsi maly", vlozSeznam),
+  );
+  hromadne.append(otevriSeznam, panelSeznamu);
 
-  obal.append(seznam, oznameni, karty, pocty, tlacitkoPridat);
+  function pridejRadek() {
+    const poradi = radkySeznamu.children.length + 1;
+    const radek = prvek("div", "", "hromadne-radek");
+    radek.append(prvek("span", String(poradi), "hromadne-cislo"));
+    for (const [vlastnost, popis] of [["co", "Co to je?"], ["nazev", "Přesný název (nepovinné)"]]) {
+      const popisek = prvek("label");
+      const pole = prvek("input");
+      pole.type = "text";
+      pole.dataset.vlastnost = vlastnost;
+      pole.setAttribute("aria-label", `${popis}, řádek ${poradi}`);
+      popisek.append(prvek("span", popis), pole);
+      radek.append(popisek);
+    }
+    radkySeznamu.append(radek);
+    return radek.querySelector("input");
+  }
+
+  function ukazSeznam(otevrit) {
+    panelSeznamu.hidden = !otevrit;
+    otevriSeznam.setAttribute("aria-expanded", String(otevrit));
+    chybaSeznamu.textContent = "";
+    if (!otevrit) return;
+    radkySeznamu.replaceChildren();
+    for (let i = 0; i < 3; i++) pridejRadek();
+    radkySeznamu.querySelector("input").focus();
+  }
+
+  // Vložený seznam rozdělíme do řádků a sloupců.
+  radkySeznamu.addEventListener("paste", (udalost) => {
+    const text = udalost.clipboardData.getData("text").replace(/\r/g, "").replace(/\n+$/, "");
+    if (!/[\n\t]/.test(text)) return;
+    udalost.preventDefault();
+    const zacatek = [...radkySeznamu.children].indexOf(udalost.target.closest(".hromadne-radek"));
+    const sloupec = udalost.target.dataset.vlastnost === "nazev" ? 1 : 0;
+    const vlozene = text.split("\n").filter((radek) => radek.trim());
+    vlozene.forEach((radek, i) => {
+      while (radkySeznamu.children.length <= zacatek + i) pridejRadek();
+      const pole = radkySeznamu.children[zacatek + i].querySelectorAll("input");
+      radek.split("\t").slice(0, 2 - sloupec).forEach((bunka, k) => {
+        pole[sloupec + k].value = bunka.trim();
+      });
+    });
+  });
+
+  function vlozSeznam() {
+    const nove = [...radkySeznamu.children]
+      .map((radek) => [...radek.querySelectorAll("input")].map((pole) => pole.value.trim()))
+      .filter(([co, nazev]) => co || nazev);
+    if (!nove.length) {
+      chybaSeznamu.textContent = "Napište prosím aspoň jeden produkt.";
+      radkySeznamu.querySelector("input").focus();
+      return;
+    }
+    const pridane = nove.map(([co, nazev], i) => {
+      const prvni = produkty[0];
+      if (i === 0 && produkty.length === 1 && jePrazdny(prvni)) return Object.assign(prvni, { co, nazev });
+      return pridejProdukt({ co, nazev, otevreny: false });
+    });
+    chyby.clear();
+    ukazSeznam(false);
+    prekresliVse();
+    zmena(pridane[0]);
+    oznameni.textContent =
+      `Přidáno: ${sklonuj(pridane.length, "produkt", "produkty", "produktů")} (${pridane.map(jmeno).join(", ")}). ` +
+      (pridane[0] === produkty[0]
+        ? "Vyplňte první, ostatní od něj převezmou společné údaje."
+        : "Najdete je na konci seznamu, společné údaje už mají převzaté.");
+    document.getElementById(idPole(pridane[0], "hlavicka")).focus({ preventScroll: true });
+    oznameni.scrollIntoView({ block: "start" });
+  }
+
+  panelSeznamu.hidden = true;
+  otevriSeznam.setAttribute("aria-expanded", "false");
+
+  obal.append(hromadne, oznameni, mapa, karty, pocty, tlacitkoPridat);
 
   // Enter v poli nemá odeslat celý formulář.
   obal.addEventListener("keydown", (udalost) => {
@@ -625,6 +905,8 @@ function vytvorProdukty(otazka, poZmene) {
     const radky = [`${i + 1}. ${jmeno(produkt)}${produkt.nazev.trim() && produkt.co.trim() ? ` (${produkt.co.trim()})` : ""}`];
     const obsah = moznosti.filter((moznost) => zaskrtnuto(produkt, moznost) && !moznost.necham);
     if (obsah.length) radky.push(`   Na etiketě: ${obsah.map((moznost) => naMale(moznost.text)).join(", ")}`);
+    const vlastni = otazka.obsah.flatMap((skupina) => vlastniTexty(produkt, skupina)).filter(Boolean);
+    if (vlastni.length) radky.push(`   Klient přidal: ${vlastni.join("; ")}`);
     for (const moznost of obsah) {
       if (!moznost.pole) continue;
       const text = [produkt.texty[moznost.id]?.trim(), produkt.vPodkladech[moznost.id] && "je v podkladech"];
@@ -633,14 +915,19 @@ function vytvorProdukty(otazka, poZmene) {
     for (const varianta of produkt.varianty) {
       const udaje = [
         varianta.obal.trim(),
-        varianta.rozmerVolba === "konkretni" ? `rozměr ${varianta.rozmer.trim()}` : "rozměr navrhnout",
+        {
+          konkretni: `rozměr ${varianta.rozmer.trim()}`,
+          predstava: `rozměr podle představy: ${varianta.predstava.trim()}`,
+        }[varianta.rozmerVolba] || "rozměr navrhnout",
         ...poleVarianty(produkt, varianta).map((moznost) => {
           const text = varianta.texty[moznost.id]?.trim() || (varianta.vPodkladech[moznost.id] ? "je v podkladech" : "");
           return text && `${naMale(moznost.text)} ${text}`;
         }),
         varianta.jinak.trim() && produkt.varianty.length > 1 && `jinak: ${varianta.jinak.trim()}`,
       ].filter(Boolean);
-      radky.push(`   – ${[jmenoVarianty(produkt, varianta), udaje.join("; ")].filter(Boolean).join(": ")}`);
+      const nazev = varianta.nazev.trim();
+      const oznaceni = vicVariant(produkt) ? cisloVarianty(produkt, varianta) + (nazev ? ` (${nazev})` : "") : nazev;
+      radky.push(`   – ${[oznaceni, udaje.join("; ")].filter(Boolean).join(": ")}`);
     }
     return radky.join("\n");
   }
@@ -652,8 +939,9 @@ function vytvorProdukty(otazka, poZmene) {
     const navrhnout = new Map();
     for (const produkt of produkty) {
       for (const varianta of produkt.varianty) {
-        if (varianta.rozmerVolba !== "navrhnout") continue;
-        const klic = [varianta.nazev.trim(), varianta.obal.trim()].filter(Boolean).join(", ");
+        if (varianta.rozmerVolba === "konkretni") continue;
+        const predstava = varianta.rozmerVolba === "predstava" && `představa klienta: ${varianta.predstava.trim()}`;
+        const klic = [varianta.nazev.trim(), varianta.obal.trim(), predstava].filter(Boolean).join(", ");
         navrhnout.set(klic, (navrhnout.get(klic) || 0) + 1);
       }
     }
@@ -683,10 +971,11 @@ function vytvorProdukty(otazka, poZmene) {
       if (jePrazdny(produkt)) chyby.set(idPole(produkt, "co"), "Napište prosím, co to je za produkt.");
       for (const varianta of produkt.varianty) {
         const chybne = (cast, text) => chyby.set(idVarianty(produkt, varianta, cast), text);
-        if (produkt.varianty.length > 1 && !varianta.nazev.trim()) chybne("nazev", "Pojmenujte prosím variantu.");
+        if (vicVariant(produkt) && !varianta.nazev.trim()) chybne("nazev", "Pojmenujte prosím variantu.");
         if (!varianta.obal.trim()) chybne("obal", "Napište prosím, na čem etiketa bude.");
         if (!varianta.rozmerVolba) chybne("rozmerVolba", "Vyberte prosím jednu možnost.");
         if (varianta.rozmerVolba === "konkretni" && !varianta.rozmer.trim()) chybne("rozmer", "Napište prosím rozměr.");
+        if (varianta.rozmerVolba === "predstava" && !varianta.predstava.trim()) chybne("predstava", "Popište prosím svou představu.");
       }
       return chyby.size > pred;
     });

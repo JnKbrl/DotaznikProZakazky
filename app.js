@@ -53,7 +53,7 @@ function ukazStav(text, jeChyba = false) {
 
 const naMale = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 const jeVyber = (otazka) => otazka.typ === "jedna" || otazka.typ === "vice";
-const jeJednoPole = (otazka) => otazka.typ === "text" || otazka.typ === "dlouhy";
+const jeJednoPole = (otazka) => ["text", "dlouhy", "datum"].includes(otazka.typ);
 const jeKomponenta = (otazka) => otazka.typ === "kalendar" || otazka.typ === "produkty";
 const komponenta = (otazka) => document.getElementById(otazka.id).komponenta;
 const obalOtazky = (otazka) => document.getElementById(otazka.id + "-otazka");
@@ -74,6 +74,52 @@ function viditelneOtazky(otazky) {
     ...zvoleneMoznosti(otazka).flatMap((moznost) => viditelneOtazky(moznost.doplneni || [])),
   ]);
 }
+
+// --- Nápověda u otázky ---
+//
+// Otazník vpravo nahoře. Myší stačí najet, na mobilu a klávesnici se nápověda otevře kliknutím.
+
+let otevrenaPomoc = null; // funkce, která zavře právě otevřenou nápovědu
+let cisloPomoci = 0;
+
+function pridejPomoc(obal, text, kCemu) {
+  if (!text) return;
+  const okno = prvek("p", text, "pomoc-text");
+  okno.id = `pomoc-${++cisloPomoci}`;
+  okno.hidden = true;
+  let pripnuta = false; // otevřená kliknutím, zůstane i po odjetí myši
+
+  const zavri = () => {
+    okno.hidden = true;
+    pripnuta = false;
+    znak.setAttribute("aria-expanded", "false");
+    if (otevrenaPomoc === zavri) otevrenaPomoc = null;
+  };
+  const otevri = () => {
+    if (otevrenaPomoc !== zavri) otevrenaPomoc?.();
+    otevrenaPomoc = zavri;
+    okno.hidden = false;
+    znak.setAttribute("aria-expanded", "true");
+  };
+  const znak = tlacitko("?", "pomoc", () => {
+    if (pripnuta) return zavri();
+    otevri();
+    pripnuta = true;
+  });
+  znak.setAttribute("aria-label", `Nápověda: ${kCemu}`);
+  znak.setAttribute("aria-expanded", "false");
+  znak.setAttribute("aria-controls", okno.id);
+  znak.addEventListener("pointerenter", ({ pointerType }) => pointerType === "mouse" && otevri());
+  znak.addEventListener("pointerleave", ({ pointerType }) => pointerType === "mouse" && !pripnuta && zavri());
+
+  obal.classList.add("ma-pomoc");
+  obal.querySelector(":scope > .popisek").after(znak, okno);
+}
+
+document.addEventListener("keydown", ({ key }) => key === "Escape" && otevrenaPomoc?.());
+document.addEventListener("click", ({ target }) => {
+  if (!target.closest(".pomoc, .pomoc-text")) otevrenaPomoc?.();
+});
 
 // --- Čtení odpovědí ---
 
@@ -107,7 +153,8 @@ function prectiOdpoved(otazka) {
   } else {
     const [pole] = textovaPole(otazka);
     const vPodkladech = zaskrtnute(otazka, otazka.id + "-podklady").length > 0;
-    odpoved.hodnota = [pole.value.trim(), vPodkladech && V_PODKLADECH].filter(Boolean).join("\n");
+    const text = otazka.typ === "datum" && pole.value ? formatDne(Date.parse(pole.value) / DEN, { day: "numeric", month: "numeric", year: "numeric" }) : pole.value.trim();
+    odpoved.hodnota = [text, vPodkladech && V_PODKLADECH].filter(Boolean).join("\n");
   }
   return odpoved;
 }
@@ -135,7 +182,8 @@ function vykresliPole(otazka) {
   const pole = prvek(otazka.typ === "dlouhy" ? "textarea" : "input");
   pole.name = otazka.id;
   if (otazka.typ === "dlouhy") pole.rows = 3;
-  else pole.type = "text";
+  else pole.type = otazka.typ === "datum" ? "date" : "text";
+  if (otazka.typ === "datum") pole.min = naDatum(dnesniDen()).toISOString().slice(0, 10);
   return pole;
 }
 
@@ -194,10 +242,11 @@ function vykresliOtazku(otazka) {
   const obal = prvek(jednoPole ? "div" : "fieldset", "", "otazka");
   obal.id = otazka.id + "-otazka";
 
-  const popisek = prvek(jednoPole ? "label" : "legend", otazka.popisek + (otazka.povinna ? " *" : ""), "popisek");
+  const popisek = prvek(jednoPole ? "label" : "legend", otazka.popisek + (otazka.povinna ? "\u00a0*" : ""), "popisek");
   popisek.id = otazka.id + "-popisek";
   if (jednoPole) popisek.htmlFor = otazka.id;
   obal.append(popisek);
+  pridejPomoc(obal, otazka.pomoc, otazka.popisek);
 
   // Díky aria-describedby přečte čtečka u otázky i nápovědu a chybu.
   const chyba = prvek("p", "", "chyba");
@@ -345,6 +394,7 @@ function najdiChybu(otazka) {
   if (radky && textovaPole(otazka).some((pole) => pole.validity.typeMismatch)) {
     return CHYBA_EMAILU;
   }
+  if (otazka.typ === "datum" && !textovaPole(otazka)[0].validity.valid) return "Vyberte prosím dnešní nebo pozdější den.";
   return prekrocenyPocet(otazka);
 }
 
@@ -398,16 +448,29 @@ function vykresliSouhrn() {
   ].join("\n\n");
 }
 
-document.getElementById("kopirovat").addEventListener("click", async () => {
+let casovacKopirovani;
+
+document.getElementById("kopirovat").addEventListener("click", async ({ currentTarget: tlacitkoKopirovat }) => {
+  const zprava = document.getElementById("kopirovat-stav");
+  zprava.textContent = "";
   const brief = document.getElementById("brief");
   try {
     await navigator.clipboard.writeText(brief.textContent);
-    ukazStav("Brief je zkopírovaný, můžete ho vložit třeba do e-mailu.");
+    // Potvrzení je přímo v tlačítku a návod, co dál, hned pod ním.
+    tlacitkoKopirovat.textContent = "Zkopírováno";
+    tlacitkoKopirovat.classList.add("zkopirovano");
+    clearTimeout(casovacKopirovani);
+    casovacKopirovani = setTimeout(() => {
+      tlacitkoKopirovat.textContent = "Zkopírovat brief";
+      tlacitkoKopirovat.classList.remove("zkopirovano");
+    }, 4000);
+    zprava.textContent =
+      "Text briefu teď máte ve schránce. Otevřete třeba nový e-mail a vložte ho: na počítači Ctrl + V (na Macu Cmd + V), na mobilu podržte prst v textu a zvolte Vložit.";
   } catch {
     // Prohlížeč kopírování nepovolil: brief ukážeme a označíme.
     brief.closest("details").open = true;
     getSelection().selectAllChildren(brief);
-    ukazStav("Kopírování se nepovedlo. Text briefu je označený, zkopírujte ho prosím ručně.", true);
+    zprava.textContent = "Kopírování se nepovedlo. Text briefu je nahoře označený, zkopírujte ho prosím ručně.";
   }
 });
 
@@ -449,8 +512,13 @@ async function odesli() {
 // Ukládá se jen v prohlížeči klienta (localStorage), aby se k dotazníku mohl vrátit později.
 // Zmizí po odeslání, po kliknutí na Smazat nebo po 30 dnech.
 
-const ZALOHA = "rozepsany-dotaznik-2"; // číslo zvyšte, když se změní podoba uložených dat
+const ZALOHA = "rozepsany-dotaznik-3"; // číslo zvyšte, když se změní podoba uložených dat
 const PLATNOST_ZALOHY = 30 * 24 * 60 * 60 * 1000;
+try {
+  localStorage.removeItem("rozepsany-dotaznik-2"); // starší podoba, už by nešla načíst
+} catch {
+  // Bez ukládání není co mazat.
+}
 const pruhZalohy = document.getElementById("zaloha");
 
 function zaznamenejZmenu() {
@@ -563,6 +631,8 @@ function nactiDotaznik(id) {
 function ukazKrok(krok, uprava) {
   aktualniKrok = krok;
   upravaZeSouhrnu = uprava;
+  otevrenaPomoc?.();
+  document.getElementById("kopirovat-stav").textContent = "";
   if (jeSouhrn(krok)) vykresliSouhrn();
   kroky.forEach((id, i) => {
     document.getElementById(id).hidden = i !== krok;

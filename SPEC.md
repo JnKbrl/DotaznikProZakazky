@@ -1,6 +1,6 @@
 # SPEC: Dotazník pro zakázky
 
-Stav: MVP zveřejněné, třetí verze otázek: karty produktů s variantami, po testu s reálným klientem
+Stav: MVP zveřejněné, čtvrtá verze otázek, upravená po druhém testování
 
 ## Problém
 
@@ -27,6 +27,7 @@ Funguje to, když:
 - zobrazovat otázky po částech, s možností vrátit se zpět,
 - ukazovat doplňující otázky, jen když jsou potřeba, a přidávat další řádky tlačítkem +,
 - možnost „Nechám na vás“ tam, kde může rozhodnout designér („Nevím“ se nepoužívá),
+- u každé otázky nápověda pod otazníkem, která říká, co přesně udělat (najetí myší, kliknutí nebo klávesnice),
 - plán termínů s koly připomínek v kalendáři,
 - souhrn odpovědí ke kontrole před odesláním,
 - odeslání briefu e-mailem.
@@ -46,19 +47,20 @@ Přesné znění je v `otazky.js`. Ptáme se jen na to, co se nedá odvodit nebo
 
 **Kontakt:** jméno a e-mail každého, kdo návrhy schvaluje.
 
-**Podklady a poznámky** (na konci): ideálně odkaz na Disk Google nebo podobné úložiště, jinak odpověď na e-mail, ve kterém dotazník přišel. Pak volné pole na speciální požadavky.
+**Podklady a poznámky** (na konci): seznam podkladů, o které designér žádá (logo, brand manuál, moodboard, fotky, texty a další podle typu projektu). Klient zaškrtne, co má. Předání ideálně odkaz na Disk Google nebo podobné úložiště, jinak odpověď na e-mail, ve kterém dotazník přišel. Pak volné pole na speciální požadavky.
 
 **Termíny**
 
 - Klient v kalendáři vybere, kdy má být hotovo. Tři kola připomínek se navrhnou sama, vždy po týdnu, a jdou posunout.
 - Mezi termíny je nejméně týden, první kolo je nejdřív za týden. Nejkratší termín je tedy za 4 týdny.
 - Dá se konečný termín posunout? Když ne, na co je navázaný.
-- Kdo spěchá, napíše termín a důvod. Kdo termín nemá, nechá ho na designérovi.
+- Kliknutím na kolo se kalendář otevře přímo pod ním.
+- Kdo spěchá, vybere konkrétní datum a zvlášť napíše důvod. Kdo termín nemá, nechá ho na designérovi.
 
 ### Design etikety
 
 1. Kontakt
-2. Společné pro všechny etikety: výrobce, logo a brand manuál, jestli mají tvořit řadu, web, podoba výsledného souboru
+2. Společné pro všechny etikety: výrobce nebo prodejce, web a sociální sítě (ano/ne, případně které a s odkazem), podoba výsledného souboru
 3. Produkty
 4. Termíny
 5. Podklady a poznámky
@@ -66,22 +68,24 @@ Přesné znění je v `otazky.js`. Ptáme se jen na to, co se nedá odvodit nebo
 **Karta produktu**
 
 - Co to je (obyčejný popis) a zvlášť přesný název na etiketě.
-- Co na etiketě bude: zaškrtávací políčka, běžné povinné údaje jsou u prvního produktu zaškrtnuté předem. Za povinné údaje odpovídá klient.
-- Varianty, třeba velikosti nebo speciální edice. Každá má obal a rozměr (konkrétní, nebo ho navrhne designér), případně čárový kód a co je na ní jinak. Jedna varianta je jedna etiketa.
+- Povinné a běžné údaje: zaškrtávací políčka, nejčastější jsou u prvního produktu zaškrtnuté předem. Co chybí, klient přidá tlačítkem. Za povinné údaje odpovídá klient.
+- Další prvky: jen logo, „Další prvky nechám na vás“ a vlastní prvky přidané tlačítkem. Delší nabídka svádí zaškrtnout všechno.
+- Varianty, třeba velikosti nebo speciální edice. Jsou očíslované (Varianta 1, Varianta 2). Každá má obal a rozměr (konkrétní, přibližná představa, nebo ho navrhne designér), případně čárový kód a co je na ní jinak. Jedna varianta je jedna etiketa.
 - U textů jde zvolit „Je v podkladech“.
 
 **Méně psaní u víc produktů**
 
 - Další produkt přebírá políčka a varianty z předchozího, dokud v něm klient něco z toho nezmění. Složení, čárové kódy a jiné jedinečné texty se nepřebírají nikdy.
 - Našeptávání nabízí hodnoty, které klient napsal u stejného pole jinde. Čárový kód se nenašeptává.
-- Seznam produktů jde vložit najednou, i z tabulky.
+- Víc produktů jde přidat najednou, po řádcích nebo vložením z tabulky.
+- Přehled produktů ukazuje, na který produkt a variantu se klient dívá: na počítači vedle formuláře, na mobilu jako lišta nahoře.
 - Opravený obal a rozměr jde použít u všech stejně pojmenovaných variant.
 
 Chybějící texty odeslání nebrání, karta i brief na ně upozorní.
 
 ### Branding
 
-Designér ho vyplňuje osobně s klientem na schůzce, proto je většina otázek otevřená a nepovinná.
+Designér ho vyplňuje osobně s klientem na schůzce. Patří sem všechno o charakteru a náladě značky, v dotazníku na etikety to není. Proto je většina otázek otevřená a nepovinná.
 
 1. Kontakt
 2. O značce
@@ -121,7 +125,8 @@ Předmět: `Brief: [typ projektu] – [kdo schvaluje] – [termín]`
 - Dotazník klientům vyká.
 - Na rozpočet, cenu ani fakturaci se neptáme.
 - Briefy odesílá Forminit. Zkušební brief dorazil a je čitelný.
-- Vzhled je zatím neutrální. Vlastní styl přijde později, proto budou barvy, písma a rozestupy na jednom místě v CSS.
+- Pravidla vzhledu jsou v DESIGN.md.
+- U potravin se ptáme na toho, pod čím jménem se produkt prodává (jméno nebo název firmy a adresa, podle nařízení EU 1169/2011). Dotazník nenahrazuje právní kontrolu etikety.
 
 ## Otevřené otázky
 
