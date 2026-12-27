@@ -415,6 +415,20 @@ textarea:hover {
   margin-top: var(--mezera-8);
 }
 
+/* Zaškrtnuté políčko, jehož hodnota se vyplňuje až u varianty */
+.moznost-s-odkazem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--mezera-12);
+}
+
+.kde-vyplnit .pridat {
+  font-size: var(--velikost-maly);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
 /* Výběr jedné možnosti: orámované řádky, zvolený je zvýrazněný */
 .moznost-radio {
   margin-top: var(--mezera-8);
@@ -1150,39 +1164,84 @@ summary:hover {
 .terminy {
   display: grid;
   gap: var(--mezera-8);
-  margin: var(--mezera-16) 0;
+}
+
+.terminy {
+  padding-top: var(--mezera-12);
 }
 
 .termin {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0 var(--mezera-12);
-  width: 100%;
-  padding: var(--mezera-8) var(--mezera-12);
+  gap: var(--mezera-8);
+  padding: var(--mezera-4) var(--mezera-4) var(--mezera-4) var(--mezera-12);
+  border: var(--okraj) solid var(--barva-okraj);
+  border-radius: var(--zaobleni);
+  background: var(--barva-karta);
+  cursor: pointer;
+}
+
+.termin:hover {
+  border-color: var(--barva-text);
+}
+
+.termin-aktivni,
+.termin-aktivni:hover {
+  border-color: var(--barva-akcent);
+  background: var(--barva-akcent-svetla);
+  box-shadow: inset 0 0 0 var(--okraj) var(--barva-akcent);
+}
+
+.termin-nazev,
+.termin-nazev:hover {
+  display: grid;
+  align-content: center;
+  gap: var(--mezera-4);
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--barva-text);
+  font-weight: var(--rez-bezny);
+  line-height: var(--radkovani-nadpisu);
+  text-align: left;
+}
+
+.termin-aktivni .termin-nazev {
+  font-weight: var(--rez-silny);
+}
+
+.termin-den {
+  color: var(--barva-text-vedlejsi);
+  font-size: var(--velikost-maly);
   font-weight: var(--rez-bezny);
 }
 
-.termin-akce {
-  text-align: left;
-  flex: 1 0 100%;
-  color: var(--barva-akcent);
+.termin input {
+  flex: none;
+  width: 8.5rem;
+}
+
+/* Kalendář stojí na jednom místě: výzva má vždy stejnou výšku, ať je krátká, nebo dlouhá. */
+.kalendar-blok {
+  margin-top: var(--mezera-8);
+  padding: var(--mezera-12);
+  border: var(--okraj) solid var(--barva-okraj);
+  border-radius: var(--zaobleni);
+}
+
+.kalendar-vyzva {
+  min-height: calc(2 * var(--velikost-maly) * var(--radkovani));
   font-size: var(--velikost-maly);
   font-weight: var(--rez-silny);
 }
 
-.kalendar-vyzva {
-  font-weight: var(--rez-silny);
+.kalendar-chyba {
+  color: var(--barva-chyba);
 }
 
-.termin + .kalendar-blok {
-  padding: var(--mezera-12);
-  border: var(--okraj) solid var(--barva-akcent);
-  border-radius: var(--zaobleni);
-}
-
-.kalendar-vyzva[hidden] ~ .kalendar-hlavicka {
+.kalendar-hlavicka {
   margin-top: 0;
 }
 
@@ -1196,7 +1255,7 @@ summary:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: var(--mezera-16) 0 var(--mezera-8);
+  margin: var(--mezera-8) 0;
 }
 
 .kalendar-mesic {
@@ -1217,6 +1276,7 @@ th {
 }
 
 td {
+  height: var(--vyska-ovladani);
   padding: 0;
 }
 

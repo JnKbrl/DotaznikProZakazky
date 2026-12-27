@@ -6,7 +6,6 @@
 //   popisek     text otázky
 //   typ         "text"     krátká odpověď
 //               "dlouhy"   delší odpověď na víc řádků
-//               "datum"    konkrétní den, nejdřív dnešní
 //               "seznam"   víc krátkých odpovědí, další řádek se přidá tlačítkem +
 //               "jedna"    výběr jedné možnosti
 //               "vice"     výběr více možností
@@ -23,6 +22,7 @@
 //   sloupce     pole v jednom řádku (jen typ "seznam"): [{ popisek, email, doplnovani }]
 //               email = kontroluje, že jde o e-mail, doplnovani = co má nabídnout prohlížeč
 //   pridat      text tlačítka + (jen typ "seznam")
+//   jedenDen    true = jen jedno datum bez kol připomínek (jen typ "kalendar")
 //
 // Možnost je buď jen text, nebo { text, doplneni, pripomenout }:
 //   doplneni    otázky, které se ukážou po zvolení této možnosti
@@ -82,45 +82,12 @@ const TERMIN = {
               id: "termin-kalendar",
               popisek: "Plán termínů",
               pomoc:
-                "Nejdřív klikněte na den, kdy má být hotovo. Tři kola připomínek se doplní sama. Když chcete některý termín změnit, klikněte na něj v seznamu a pod ním vyberte jiný den.",
+                "Nejdřív klikněte v kalendáři na den, kdy má být hotovo. Tři kola připomínek se doplní sama. Když chcete některé změnit, klikněte na jeho název a vyberte jiný den, nebo datum přepište přímo v poli. Připomínky mi pošlete nejpozději v den daného kola.",
               typ: "kalendar",
               povinna: true,
               chyba: "Vyberte prosím v kalendáři den, kdy má být hotovo.",
               shrnuti: "Termín",
               role: "termin",
-            },
-            {
-              id: "termin-posun",
-              popisek: "Dá se konečný termín posunout?",
-              pomoc: "Zvolte Ano, když se nic nestane, pokud to bude o pár dní později. Zvolte Ne, když na datu něco závisí, třeba veletrh.",
-              typ: "jedna",
-              povinna: true,
-              moznosti: [
-                {
-                  text: "Ano",
-                  doplneni: [
-                    {
-                      id: "termin-posun-kolik",
-                      popisek: "Nejpozději do kterého dne?",
-                      typ: "datum",
-                      nezjistovat: true,
-                      pomoc: "Vyberte poslední den, kdy vám hotový návrh ještě pomůže. Když ho neznáte, nechte pole prázdné.",
-                    },
-                  ],
-                },
-                {
-                  text: "Ne, je pevný",
-                  doplneni: [
-                    {
-                      id: "termin-navazany",
-                      popisek: "Na co je navázaný?",
-                      typ: "text",
-                      napoveda: "Například na veletrh, začátek prodeje nebo objednaný tisk.",
-                      pomoc: "Napište, co se v ten den děje a proč to nejde posunout.",
-                    },
-                  ],
-                },
-              ],
             },
           ],
         },
@@ -130,10 +97,11 @@ const TERMIN = {
             {
               id: "termin-spech",
               popisek: "Do kterého dne to potřebujete?",
-              typ: "datum",
+              typ: "kalendar",
+              jedenDen: true,
               povinna: true,
-              napoveda: "Vyberte konkrétní datum. Ozvu se vám, jestli se to dá stihnout. Bude to nejspíš znamenat méně kol připomínek.",
-              pomoc: "Klikněte do pole a vyberte den, kdy nejpozději potřebujete mít hotové soubory v ruce.",
+              napoveda: "Vyberte den v kalendáři, nebo datum napište. Ozvu se vám, jestli se to dá stihnout. Bude to nejspíš znamenat méně kol připomínek.",
+              pomoc: "Vyberte den, kdy nejpozději potřebujete mít hotové soubory v ruce. Klikněte na něj v kalendáři, nebo datum napište do pole, například 15. 2.",
               chyba: "Vyberte prosím konkrétní den.",
               shrnuti: "Termín (spěchá)",
               role: "termin",
@@ -229,7 +197,6 @@ const zaver = (seznam) => ({
 
 // Karta produktu. Co se na etiketě objeví, se zaškrtává, možnosti mají tyto vlastnosti:
 //   id, text    název možnosti
-//   predem      true = u prvního produktu je zaškrtnutá předem
 //   necham      true = znamená „nechám na vás“
 //   pole        doplňující pole u produktu, ukáže se po zaškrtnutí
 //   uVarianty   doplňující pole u každé varianty zvlášť
@@ -267,14 +234,13 @@ const PRODUKTY = {
     {
       id: "udaje",
       nazev: "Povinné a běžné údaje",
-      napoveda: "Zkontrolujte, co platí pro váš produkt. Za úplnost a správnost odpovídáte vy.",
+      napoveda: "Zaškrtněte vše, co má na etiketě být. Za úplnost a správnost odpovídáte vy.",
       pomoc:
-        "Zaškrtněte vše, co musí na etiketě být. U balených potravin jsou obvykle povinné: název, složení se zvýrazněnými alergeny, množství, datum, šarže, výživové údaje, výrobce nebo prodejce s adresou a podle druhu i skladování, země původu, návod nebo obsah alkoholu. Malí výrobci mívají u výživových údajů výjimku. Když si nejste jistí, ověřte to u Státní zemědělské a potravinářské inspekce. Co v seznamu chybí, přidejte tlačítkem pod ním.",
+        "Zaškrtněte vše, co musí na etiketě být. U balených potravin jsou obvykle povinné: název, složení se zvýrazněnými alergeny, množství, datum, šarže, výživové údaje, výrobce nebo prodejce s adresou a podle druhu i skladování, země původu, návod nebo obsah alkoholu. Malí výrobci mívají u výživových údajů výjimku. Když si nejste jistí, ověřte to u Státní zemědělské a potravinářské inspekce. Čárový kód povinný není, chtějí ho hlavně obchody. Co v seznamu chybí, přidejte tlačítkem pod ním.",
       moznosti: [
         {
           id: "slozeni",
           text: "Složení",
-          predem: true,
           pole: {
             popisek: "Složení včetně alergenů",
             typ: "dlouhy",
@@ -285,7 +251,6 @@ const PRODUKTY = {
         {
           id: "objem",
           text: "Objem nebo hmotnost",
-          predem: true,
           uVarianty: {
             popisek: "Objem nebo hmotnost",
             prevzit: true,
@@ -293,7 +258,7 @@ const PRODUKTY = {
             pomoc: "Napište množství uvnitř obalu i s jednotkou, například 250 g.",
           },
         },
-        { id: "datum", text: "Místo na datum spotřeby", predem: true },
+        { id: "datum", text: "Místo na datum spotřeby" },
         { id: "sarze", text: "Místo na číslo šarže" },
         {
           id: "vyziva",
@@ -328,7 +293,6 @@ const PRODUKTY = {
         {
           id: "kod",
           text: "Čárový kód",
-          predem: true,
           uVarianty: {
             popisek: "Číslo čárového kódu",
             vPodkladech: true,
@@ -369,7 +333,7 @@ const PRODUKTY = {
       pomoc:
         "Čím méně prvků, tím lépe etiketa funguje. Když na něčem trváte, třeba na sloganu, QR kódu nebo obrázku, přidejte to tlačítkem a napište rovnou i znění. Jinak nechte další prvky na mně.",
       moznosti: [
-        { id: "logo", text: "Logo", predem: true },
+        { id: "logo", text: "Logo" },
         { id: "necham", text: "Další prvky nechám na vás", necham: true },
       ],
       vlastni: {

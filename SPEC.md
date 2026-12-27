@@ -53,9 +53,8 @@ Přesné znění je v `otazky.js`. Ptáme se jen na to, co se nedá odvodit nebo
 
 - Klient v kalendáři vybere, kdy má být hotovo. Tři kola připomínek se navrhnou sama, vždy po týdnu, a jdou posunout.
 - Mezi termíny je nejméně týden, první kolo je nejdřív za týden. Nejkratší termín je tedy za 4 týdny.
-- Dá se konečný termín posunout? Když ne, na co je navázaný.
-- Kliknutím na kolo se kalendář otevře přímo pod ním.
-- Kdo spěchá, vybere konkrétní datum a zvlášť napíše důvod. Kdo termín nemá, nechá ho na designérovi.
+- Každé datum jde vybrat v kalendáři, nebo napsat ručně. Kalendář zůstává na jednom místě, i když klient přepíná mezi koly.
+- Kdo spěchá, vybere ve stejném kalendáři konkrétní den a zvlášť napíše důvod. Kdo termín nemá, nechá ho na designérovi.
 
 ### Design etikety
 
@@ -68,7 +67,7 @@ Přesné znění je v `otazky.js`. Ptáme se jen na to, co se nedá odvodit nebo
 **Karta produktu**
 
 - Co to je (obyčejný popis) a zvlášť přesný název na etiketě.
-- Povinné a běžné údaje: zaškrtávací políčka, nejčastější jsou u prvního produktu zaškrtnuté předem. Co chybí, klient přidá tlačítkem. Za povinné údaje odpovídá klient.
+- Povinné a běžné údaje: zaškrtávací políčka, nic není zaškrtnuté předem. Co se vyplňuje až u varianty (objem, čárový kód), má u políčka odkaz na to místo. Co chybí, klient přidá tlačítkem. Za povinné údaje odpovídá klient.
 - Další prvky: jen logo, „Další prvky nechám na vás“ a vlastní prvky přidané tlačítkem. Delší nabídka svádí zaškrtnout všechno.
 - Varianty, třeba velikosti nebo speciální edice. Jsou očíslované (Varianta 1, Varianta 2). Každá má obal a rozměr (konkrétní, přibližná představa, nebo ho navrhne designér), případně čárový kód a co je na ní jinak. Jedna varianta je jedna etiketa.
 - U textů jde zvolit „Je v podkladech“.

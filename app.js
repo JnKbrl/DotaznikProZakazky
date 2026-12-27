@@ -53,7 +53,7 @@ function ukazStav(text, jeChyba = false) {
 
 const naMale = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 const jeVyber = (otazka) => otazka.typ === "jedna" || otazka.typ === "vice";
-const jeJednoPole = (otazka) => ["text", "dlouhy", "datum"].includes(otazka.typ);
+const jeJednoPole = (otazka) => otazka.typ === "text" || otazka.typ === "dlouhy";
 const jeKomponenta = (otazka) => otazka.typ === "kalendar" || otazka.typ === "produkty";
 const komponenta = (otazka) => document.getElementById(otazka.id).komponenta;
 const obalOtazky = (otazka) => document.getElementById(otazka.id + "-otazka");
@@ -153,8 +153,7 @@ function prectiOdpoved(otazka) {
   } else {
     const [pole] = textovaPole(otazka);
     const vPodkladech = zaskrtnute(otazka, otazka.id + "-podklady").length > 0;
-    const text = otazka.typ === "datum" && pole.value ? formatDne(Date.parse(pole.value) / DEN, { day: "numeric", month: "numeric", year: "numeric" }) : pole.value.trim();
-    odpoved.hodnota = [text, vPodkladech && V_PODKLADECH].filter(Boolean).join("\n");
+    odpoved.hodnota = [pole.value.trim(), vPodkladech && V_PODKLADECH].filter(Boolean).join("\n");
   }
   return odpoved;
 }
@@ -182,8 +181,7 @@ function vykresliPole(otazka) {
   const pole = prvek(otazka.typ === "dlouhy" ? "textarea" : "input");
   pole.name = otazka.id;
   if (otazka.typ === "dlouhy") pole.rows = 3;
-  else pole.type = otazka.typ === "datum" ? "date" : "text";
-  if (otazka.typ === "datum") pole.min = naDatum(dnesniDen()).toISOString().slice(0, 10);
+  else pole.type = "text";
   return pole;
 }
 
@@ -382,7 +380,10 @@ function prekrocenyPocet(otazka) {
 
 // Vrátí text chyby, nebo prázdný text, když je odpověď v pořádku.
 function najdiChybu(otazka) {
-  if (otazka.typ === "produkty") return komponenta(otazka).zkontroluj();
+  if (jeKomponenta(otazka)) {
+    const chyba = komponenta(otazka).zkontroluj();
+    if (chyba || otazka.typ === "produkty") return chyba;
+  }
   const { hodnota, nechava, radky } = prectiOdpoved(otazka);
   if (otazka.povinna && !hodnota && !nechava) {
     if (otazka.chyba) return otazka.chyba;
@@ -394,7 +395,6 @@ function najdiChybu(otazka) {
   if (radky && textovaPole(otazka).some((pole) => pole.validity.typeMismatch)) {
     return CHYBA_EMAILU;
   }
-  if (otazka.typ === "datum" && !textovaPole(otazka)[0].validity.valid) return "Vyberte prosím dnešní nebo pozdější den.";
   return prekrocenyPocet(otazka);
 }
 
