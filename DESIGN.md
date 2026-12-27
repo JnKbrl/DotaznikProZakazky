@@ -27,8 +27,10 @@ Jen 4, 8, 12, 16, 24, 32 a 48 px.
 
 ## Rozvržení
 
-- Formulář má jeden sloupec a nejvýš 560 px. Label je vždy nad polem.
-- Každá otázka má vlastní kartu.
+- Formulář má jeden sloupec a nejvýš 560 px. Label je vždy nad polem. Vedle něj smí být na široké obrazovce (od 1120 px) jen přehled produktů, na užší je z něj přilepená lišta nahoře.
+- Každá otázka má vlastní kartu. Varianty v kartě produktu mají rámeček a záhlaví s číslem.
+- Každá otázka má vpravo nahoře otazník s nápovědou. Tmavá bublina je jen pro tuhle nápovědu.
+- Co jde rozkliknout, vypadá jako tlačítko: obrys, nebo azurový text s +.
 - Na obrazovce je jen jedno primární (plné) tlačítko. Ostatní mají obrys, nebo jsou jen textové.
 - Nejdřív mobil, bez vodorovného posunu už od 320 px. Klikací plocha má na výšku aspoň 44 px.
 - Poznávací prvek je pruh postupu jako etikety na roli: hotové části jsou vyplněné. Další ozdoby nepřidávat.
@@ -43,6 +45,7 @@ Jen 4, 8, 12, 16, 24, 32 a 48 px.
 | disabled | šedý text a podklad, bez hoveru |
 | loading | tlačítko s kolečkem a textem „Odesílám…“, druhé odeslání nejde spustit |
 | nepovedené odeslání | červený rámeček hned nad tlačítky, odpovědi zůstanou |
+| povedená akce | světle azurový rámeček s textem přímo u místa, kde se to stalo |
 | úspěšné odeslání | samostatná obrazovka se symbolem fajfky a dalším krokem |
 
 Chybová hláška říká, co má klient udělat, například „Doplňte prosím e-mail.“
