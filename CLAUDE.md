@@ -16,6 +16,11 @@ Webový dotazník pro klienty UX/grafického designéra. Co stavíme a co ne, je
 - Navrhuj nejdřív pro mobil. Formulář musí jít ovládat klávesnicí a mít popisky pro čtečky.
 - Texty pro klienty: vykání, bez odborných výrazů, nebo s nápovědou.
 
+## Práce na UI
+
+- Při každé práci na UI používej skill `frontend-design`. Pravidla v DESIGN.md mají před ním přednost.
+- Po každé úpravě UI udělej přes Playwright MCP screenshot na šířce 375 a 1440 px, porovnej ho s DESIGN.md, vypiš chyby, oprav je a vyfoť znovu. Neříkej, že je hotovo, dokud jsi výsledek neviděl.
+
 ## Git
 
 - Na začátku práce spusť `git pull`, na konci zkontroluj, že je všechno commitnuté a pushnuté.
