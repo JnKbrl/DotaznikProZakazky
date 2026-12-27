@@ -13,3 +13,6 @@ CLAUDE.local.md
 
 # Skutečné briefy a podklady klientů
 /klienti/
+
+# Snímky a pracovní soubory Playwright MCP
+.playwright-mcp/

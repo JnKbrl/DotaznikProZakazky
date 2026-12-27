@@ -31,11 +31,12 @@
         <p>Když chcete něco změnit, zvolte u dané části Upravit.</p>
         <div id="souhrn-odpovedi"></div>
         <details>
-          <summary>Jak bude vypadat brief, který dostanu</summary>
+          <summary>Zobrazit náhled briefu</summary>
           <pre id="brief"></pre>
         </details>
         <button type="button" id="kopirovat" class="vedlejsi">Zkopírovat brief</button>
-        <p class="udaje">Odpovědi dostane Jan Kobrle (<a href="mailto:jan.o.kobrle@gmail.com">jan.o.kobrle@gmail.com</a>) a použije je jen k přípravě nabídky a návrhu. Odesílají se přes službu Forminit, která je přijme a uloží.</p>
+        <p id="kopirovat-stav" class="zprava" role="status"></p>
+        <p class="udaje">Odpovědi dostane Jan Kobrle (<a href="mailto:jan.o.kobrle@gmail.com">jan.o.kobrle@gmail.com</a>) a použije je jen k přípravě návrhu. Odesílají se přes službu Forminit, která je přijme a uloží.</p>
       </section>
 
       <section id="hotovo" aria-labelledby="hotovo-nadpis" hidden>
@@ -44,15 +45,21 @@
         <p id="pripomenuti" hidden>Nezapomeňte prosím poslat podklady jako odpověď na e-mail, ve kterém jste dostali odkaz na tento dotazník.</p>
       </section>
 
+      <p id="stav" class="stav" role="status"></p>
       <div class="tlacitka">
         <button type="submit" id="pokracovat">Pokračovat</button>
         <button type="button" id="zpet" class="vedlejsi">Zpět</button>
       </div>
-      <p id="stav" class="stav" role="status"></p>
+      <div id="zaloha" class="zaloha" hidden>
+        <p>Odpovědi se průběžně ukládají jen ve vašem prohlížeči. Můžete zavřít stránku a pokračovat později na stejném zařízení.</p>
+        <button type="button" id="smazat" class="pridat">Smazat a začít znovu</button>
+      </div>
     </form>
   </main>
 
   <script src="otazky.js"></script>
+  <script src="naseptavac.js"></script>
+  <script src="produkty.js"></script>
   <script src="kalendar.js"></script>
   <script src="brief.js"></script>
   <script src="odeslani.js"></script>

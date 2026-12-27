@@ -33,7 +33,7 @@ function vytvorKalendar(otazka, poZmene) {
   let kurzor = nejdriv(HOTOVO); // den, na kterém stojí klávesnice
   let mesic = mesicDne(kurzor);
 
-  const obal = prvek("div", "", "kalendar");
+  const obal = prvek("div", "", "kalendar komponenta");
   obal.id = otazka.id;
   const pokyn = prvek("p", "", "napoveda");
   const prehled = prvek("div", "", "terminy");
@@ -50,7 +50,18 @@ function vytvorKalendar(otazka, poZmene) {
   tabulka.setAttribute("aria-labelledby", nazevMesice.id);
   const oznameni = prvek("p", "", "jen-ctecka");
   oznameni.setAttribute("role", "status");
-  obal.append(pokyn, prehled, hlavicka, tabulka, oznameni);
+  const vyzva = prvek("p", "", "kalendar-vyzva");
+  const mesicniBlok = prvek("div", "", "kalendar-blok");
+  mesicniBlok.append(vyzva, hlavicka, tabulka);
+  obal.append(pokyn, prehled, oznameni);
+
+  // Řádky termínů. Kliknutím na řádek se měsíc otevře přímo pod ním.
+  const radky = nazvy.map((_, i) => {
+    const radek = tlacitko("", "vedlejsi termin", () => upravuj(i));
+    prehled.append(radek);
+    return radek;
+  });
+  prehled.append(mesicniBlok);
 
   function vyber(den) {
     if (!jdeVybrat(den)) return;
@@ -80,7 +91,7 @@ function vytvorKalendar(otazka, poZmene) {
     kurzor = terminy[i];
     mesic = mesicDne(kurzor);
     vykresli();
-    prehled.children[i].focus();
+    radky[i].focus();
   }
 
   const popisTerminu = () =>
@@ -91,23 +102,33 @@ function vytvorKalendar(otazka, poZmene) {
   function vykresli() {
     const vybrano = terminy[HOTOVO] !== null;
     pokyn.textContent = vybrano
-      ? "Připomínky mi pošlete vždy nejpozději v den daného kola. Termíny jsou navržené. Když chcete některý posunout, klikněte na něj a pak na jiný den."
+      ? "Připomínky mi pošlete vždy nejpozději v den daného kola. Termíny jsou navržené. Když chcete některý změnit, klikněte na něj."
       : "Klikněte na den, kdy má být hotovo. Kola připomínek se pak navrhnou sama.";
 
-    prehled.hidden = !vybrano;
-    if (vybrano) {
-      prehled.replaceChildren(
-        ...nazvy.map((nazev, i) => {
-          const polozka = tlacitko("", "vedlejsi termin", () => upravuj(i));
-          polozka.setAttribute("aria-pressed", String(i === aktivni));
-          polozka.append(
-            prvek("span", nazev),
-            prvek("strong", formatDne(terminy[i], { weekday: "short", day: "numeric", month: "numeric", year: "numeric" })),
-          );
-          return polozka;
-        }),
+    radky.forEach((radek, i) => {
+      radek.hidden = !vybrano;
+      if (!vybrano) return;
+      radek.setAttribute("aria-expanded", String(i === aktivni));
+      radek.replaceChildren(
+        prvek("span", nazvy[i]),
+        prvek("strong", formatDne(terminy[i], { weekday: "short", day: "numeric", month: "numeric", year: "numeric" })),
+        prvek("span", i === aktivni ? "Vyberte den níže" : "Změnit", "termin-akce"),
       );
-    }
+    });
+    // Přesouváme jen při změně řádku, ať klávesnice neztratí místo.
+    if (radky[aktivni].nextElementSibling !== mesicniBlok) radky[aktivni].after(mesicniBlok);
+
+    // Řekneme, kam až jde termín posunout, ať není divné, že jsou ostatní dny šedé.
+    const od = nejdriv(aktivni);
+    const posledni = nejpozdeji(aktivni);
+    const den = (cislo) => formatDne(cislo, { day: "numeric", month: "numeric" });
+    vyzva.hidden = !vybrano;
+    vyzva.textContent =
+      aktivni === HOTOVO
+        ? "Kdy má být hotovo?"
+        : od === posledni
+          ? `${nazvy[aktivni]} teď posunout nejde, mezi termíny musí být aspoň týden. Když chcete víc času, vyberte pozdější den u Hotovo.`
+          : `${nazvy[aktivni]}: vyberte den od ${den(od)} do ${den(posledni)}`;
 
     nazevMesice.textContent = formatDne(prvniDen(mesic), { month: "long", year: "numeric" });
     predchozi.disabled = mesic <= mesicDne(nejdriv(aktivni));
@@ -177,7 +198,7 @@ function vytvorKalendar(otazka, poZmene) {
 
   vykresli();
 
-  obal.kalendar = {
+  obal.komponenta = {
     stav: () => terminy,
     obnov(ulozene) {
       // Mezitím mohl uběhnout čas, moc brzké termíny už neobnovujeme.
@@ -187,8 +208,13 @@ function vytvorKalendar(otazka, poZmene) {
       mesic = mesicDne(kurzor);
       vykresli();
     },
-    popis: () => (terminy[HOTOVO] === null ? "" : popisTerminu()),
-    konec: () => (terminy[HOTOVO] === null ? "" : formatDne(terminy[HOTOVO], { day: "numeric", month: "numeric", year: "numeric" })),
+    precti: () =>
+      terminy[HOTOVO] === null
+        ? { hodnota: "" }
+        : {
+            hodnota: popisTerminu(),
+            kratce: formatDne(terminy[HOTOVO], { day: "numeric", month: "numeric", year: "numeric" }),
+          },
     zaostri: () => tabulka.querySelector('[tabindex="0"]').focus(),
   };
   return obal;
