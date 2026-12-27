@@ -1,5 +1,6 @@
 // Kalendář, ve kterém si klient naplánuje konečný termín a kola připomínek.
 // Klient vybere, kdy má být hotovo. Kola se navrhnou sama a jdou posunout.
+// Každé datum jde vybrat v kalendáři, nebo napsat. S „jedenDen“ se vybírá jen jedno datum bez kol.
 
 const POCET_KOL = 3;
 const ROZESTUP = 7; // nejméně dní mezi termíny
@@ -16,26 +17,47 @@ function dnesniDen() {
   return Date.UTC(ted.getFullYear(), ted.getMonth(), ted.getDate()) / DEN;
 }
 
+// Přečte ručně napsané datum, třeba „15. 2.“, „15.2.2027“ nebo „15/2/27“. Bez roku vezme nejbližší takový den.
+function prectiDatum(text) {
+  const shoda = text.trim().match(/^(\d{1,2})[\s./-]+(\d{1,2})[\s./-]*(\d{4}|\d{2})?$/);
+  if (!shoda) return null;
+  const [, den, mesic, rok] = shoda;
+  const naDen = (celyRok) => {
+    const vysledek = Date.UTC(celyRok, mesic - 1, den) / DEN;
+    return naDatum(vysledek).getUTCDate() === Number(den) && naDatum(vysledek).getUTCMonth() === mesic - 1 ? vysledek : null;
+  };
+  if (rok) return naDen(rok.length === 2 ? 2000 + Number(rok) : Number(rok));
+  const letos = naDatum(dnesniDen()).getUTCFullYear();
+  const vysledek = naDen(letos);
+  return vysledek !== null && vysledek >= dnesniDen() ? vysledek : naDen(letos + 1);
+}
+
 function vytvorKalendar(otazka, poZmene) {
-  const HOTOVO = POCET_KOL; // pořadí konečného termínu za koly připomínek
-  const nazvy = [...Array.from({ length: POCET_KOL }, (_, i) => `${i + 1}. kolo připomínek`), "Hotovo"];
-  const zkratky = nazvy.map((_, i) => (i === HOTOVO ? "Hotovo" : `${i + 1}. kolo`));
+  const HOTOVO = otazka.jedenDen ? 0 : POCET_KOL; // pořadí konečného termínu za koly připomínek
+  const nazvy = [...Array.from({ length: HOTOVO }, (_, i) => `${i + 1}. kolo připomínek`), otazka.jedenDen ? "Termín" : "Hotovo"];
+  const zkratky = nazvy.map((_, i) => (i === HOTOVO ? nazvy[i] : `${i + 1}. kolo`));
   const dnes = dnesniDen();
 
   const terminy = nazvy.map(() => null);
+  const chyby = nazvy.map(() => ""); // u ručně napsaných dat, která nejdou použít
   let aktivni = HOTOVO;
 
   // Nejdřív a nejpozději možný den, aby se všechny rozestupy vešly.
-  const nejdriv = (i) => dnes + ROZESTUP * (i + 1);
-  const nejpozdeji = (i) => (i === HOTOVO ? Infinity : terminy[HOTOVO] - ROZESTUP * (HOTOVO - i));
+  const nejdriv = (i) => (otazka.jedenDen ? dnes : dnes + ROZESTUP * (i + 1));
+  const nejpozdeji = (i) => (i === HOTOVO || terminy[HOTOVO] === null ? Infinity : terminy[HOTOVO] - ROZESTUP * (HOTOVO - i));
   const jdeVybrat = (den) => den >= nejdriv(aktivni) && den <= nejpozdeji(aktivni);
+  const kratceDen = (den) => formatDne(den, { day: "numeric", month: "numeric", year: "numeric" });
 
   let kurzor = nejdriv(HOTOVO); // den, na kterém stojí klávesnice
   let mesic = mesicDne(kurzor);
 
   const obal = prvek("div", "", "kalendar komponenta");
   obal.id = otazka.id;
-  const pokyn = prvek("p", "", "napoveda");
+  const pokyn = prvek(
+    "p",
+    "Vyberte, kdy má být hotovo, a kola připomínek se navrhnou sama. Každé datum můžete změnit v kalendáři, nebo přepsat.",
+    "napoveda",
+  );
   const prehled = prvek("div", "", "terminy");
   const hlavicka = prvek("div", "", "kalendar-hlavicka");
   const predchozi = tlacitko("‹", "vedlejsi maly", () => zmenMesic(-1));
@@ -51,17 +73,70 @@ function vytvorKalendar(otazka, poZmene) {
   const oznameni = prvek("p", "", "jen-ctecka");
   oznameni.setAttribute("role", "status");
   const vyzva = prvek("p", "", "kalendar-vyzva");
+  vyzva.id = otazka.id + "-vyzva";
+  vyzva.setAttribute("aria-live", "polite");
   const mesicniBlok = prvek("div", "", "kalendar-blok");
   mesicniBlok.append(vyzva, hlavicka, tabulka);
-  obal.append(pokyn, prehled, oznameni);
 
-  // Řádky termínů. Kliknutím na řádek se měsíc otevře přímo pod ním.
-  const radky = nazvy.map((_, i) => {
-    const radek = tlacitko("", "vedlejsi termin", () => upravuj(i));
+  // Řádky termínů: název přepne kalendář na daný termín, do pole vedle jde datum napsat.
+  // Kalendář je pořád na stejném místě pod nimi.
+  const radky = nazvy.map((nazev, i) => {
+    const radek = prvek("div", "", "termin");
+    const vyberTermin = tlacitko("", "termin-nazev", () => upravuj(i));
+    const denTydne = prvek("span", "", "termin-den");
+    vyberTermin.append(prvek("span", zkratky[i]), denTydne);
+    const pole = prvek("input");
+    pole.type = "text";
+    pole.autocomplete = "off";
+    pole.placeholder = "např. 15. 2.";
+    pole.setAttribute("aria-label", `${nazev}, datum`);
+    pole.setAttribute("aria-describedby", vyzva.id);
+    pole.addEventListener("focus", () => {
+      upravuj(i);
+      pole.select();
+    });
+    pole.addEventListener("change", () => napis(i));
+    pole.addEventListener("keydown", (udalost) => {
+      if (udalost.key !== "Enter") return;
+      udalost.preventDefault(); // Enter potvrdí datum, neodešle formulář
+      napis(i);
+    });
+    // Klikat jde na celý řádek, nejen na název.
+    radek.addEventListener("click", ({ target }) => target === radek && upravuj(i));
+    radek.append(vyberTermin, pole);
     prehled.append(radek);
-    return radek;
+    return { radek, vyberTermin, denTydne, pole };
   });
-  prehled.append(mesicniBlok);
+  if (!otazka.jedenDen) obal.append(pokyn);
+  obal.append(prehled, mesicniBlok, oznameni);
+
+  // Ručně napsané datum
+  function napis(i) {
+    aktivni = i;
+    const text = radky[i].pole.value;
+    const den = prectiDatum(text);
+    chyby[i] = "";
+    if (!text.trim() || den === terminy[i]) {
+      vykresli();
+      poZmene(); // smaže případnou starou chybu
+    } else if (den !== null && jdeVybrat(den)) {
+      ukazDen(den);
+      vyber(den);
+    } else {
+      chyby[i] =
+        den === null
+          ? "Napište prosím datum jako den, měsíc a rok, například 15. 2. 2027."
+          : den < nejdriv(i)
+            ? `${nazvy[i]} může být nejdřív ${kratceDen(nejdriv(i))}.`
+            : `${nazvy[i]} může být nejpozději ${kratceDen(nejpozdeji(i))}, nebo posuňte Hotovo.`;
+      vykresli();
+    }
+  }
+
+  function ukazDen(den) {
+    kurzor = den;
+    mesic = mesicDne(den);
+  }
 
   function vyber(den) {
     if (!jdeVybrat(den)) return;
@@ -73,6 +148,7 @@ function vytvorKalendar(otazka, poZmene) {
     for (let i = aktivni + 1; i <= HOTOVO; i++) {
       terminy[i] = Math.max(terminy[i], terminy[i - 1] + ROZESTUP);
     }
+    chyby.fill("");
     kurzor = den;
     oznameni.textContent = popisTerminu();
     vykresli();
@@ -86,12 +162,15 @@ function vytvorKalendar(otazka, poZmene) {
     vykresli();
   }
 
+  // Měsíc necháme, jaký je. Přepne se, jen když v něm pro tento termín není co vybrat.
   function upravuj(i) {
+    if (i === aktivni) return;
     aktivni = i;
-    kurzor = terminy[i];
-    mesic = mesicDne(kurzor);
+    const prvni = Math.max(prvniDen(mesic), nejdriv(i));
+    const posledni = Math.min(prvniDen(mesic + 1) - 1, nejpozdeji(i));
+    if (prvni > posledni) ukazDen(terminy[i] ?? nejdriv(i));
+    else kurzor = Math.min(Math.max(terminy[i] ?? prvni, prvni), posledni);
     vykresli();
-    radky[i].focus();
   }
 
   const popisTerminu = () =>
@@ -100,39 +179,28 @@ function vytvorKalendar(otazka, poZmene) {
       .join("\n");
 
   function vykresli() {
-    const vybrano = terminy[HOTOVO] !== null;
-    pokyn.textContent = vybrano
-      ? "Připomínky mi pošlete vždy nejpozději v den daného kola. Termíny jsou navržené. Když chcete některý změnit, klikněte na něj."
-      : "Klikněte na den, kdy má být hotovo. Kola připomínek se pak navrhnou sama.";
-
-    radky.forEach((radek, i) => {
-      radek.hidden = !vybrano;
-      if (!vybrano) return;
-      radek.setAttribute("aria-expanded", String(i === aktivni));
-      radek.replaceChildren(
-        prvek("span", nazvy[i]),
-        prvek("strong", formatDne(terminy[i], { weekday: "short", day: "numeric", month: "numeric", year: "numeric" })),
-        prvek("span", i === aktivni ? "Vyberte den níže" : "Změnit", "termin-akce"),
-      );
+    radky.forEach(({ radek, vyberTermin, denTydne, pole }, i) => {
+      radek.classList.toggle("termin-aktivni", i === aktivni);
+      vyberTermin.setAttribute("aria-pressed", String(i === aktivni));
+      denTydne.textContent = terminy[i] === null ? "zatím nevybráno" : formatDne(terminy[i], { weekday: "long" });
+      pole.setAttribute("aria-invalid", String(Boolean(chyby[i])));
+      if (!chyby[i]) pole.value = terminy[i] === null ? "" : kratceDen(terminy[i]);
     });
-    // Přesouváme jen při změně řádku, ať klávesnice neztratí místo.
-    if (radky[aktivni].nextElementSibling !== mesicniBlok) radky[aktivni].after(mesicniBlok);
 
-    // Řekneme, kam až jde termín posunout, ať není divné, že jsou ostatní dny šedé.
+    // Řekneme, které dny jdou vybrat, ať není divné, že jsou ostatní šedé.
     const od = nejdriv(aktivni);
     const posledni = nejpozdeji(aktivni);
-    const den = (cislo) => formatDne(cislo, { day: "numeric", month: "numeric" });
-    vyzva.hidden = !vybrano;
+    vyzva.classList.toggle("kalendar-chyba", Boolean(chyby[aktivni]));
     vyzva.textContent =
-      aktivni === HOTOVO
-        ? "Kdy má být hotovo?"
+      chyby[aktivni] ||
+      (posledni === Infinity
+        ? `${nazvy[aktivni]}: vyberte den od ${kratceDen(od)}`
         : od === posledni
-          ? `${nazvy[aktivni]} teď posunout nejde, mezi termíny musí být aspoň týden. Když chcete víc času, vyberte pozdější den u Hotovo.`
-          : `${nazvy[aktivni]}: vyberte den od ${den(od)} do ${den(posledni)}`;
+          ? `${nazvy[aktivni]} teď posunout nejde. Vyberte pozdější Hotovo.`
+          : `${nazvy[aktivni]}: vyberte den od ${kratceDen(od)} do ${kratceDen(posledni)}`);
 
     nazevMesice.textContent = formatDne(prvniDen(mesic), { month: "long", year: "numeric" });
-    predchozi.disabled = mesic <= mesicDne(nejdriv(aktivni));
-    dalsi.disabled = aktivni !== HOTOVO && mesic >= mesicDne(nejpozdeji(aktivni));
+    predchozi.disabled = mesic <= mesicDne(dnes);
     vykresliDny();
   }
 
@@ -145,20 +213,21 @@ function vytvorKalendar(otazka, poZmene) {
       zahlavi.append(bunka);
     }
 
-    const radky = [zahlavi];
+    const tydny = [zahlavi];
     const prvni = prvniDen(mesic);
     const konec = prvniDen(mesic + 1);
+    // Vždy šest týdnů, ať se výška kalendáře mezi měsíci nemění.
     const pondeli = prvni - ((naDatum(prvni).getUTCDay() + 6) % 7);
-    for (let tyden = pondeli; tyden < konec; tyden += 7) {
+    for (let tyden = pondeli; tyden < pondeli + 42; tyden += 7) {
       const radek = prvek("tr");
       for (let den = tyden; den < tyden + 7; den++) {
         const bunka = prvek("td");
         if (den >= prvni && den < konec) bunka.append(vykresliDen(den));
         radek.append(bunka);
       }
-      radky.push(radek);
+      tydny.push(radek);
     }
-    tabulka.replaceChildren(...radky);
+    tabulka.replaceChildren(...tydny);
   }
 
   function vykresliDen(den) {
@@ -211,11 +280,17 @@ function vytvorKalendar(otazka, poZmene) {
     precti: () =>
       terminy[HOTOVO] === null
         ? { hodnota: "" }
-        : {
-            hodnota: popisTerminu(),
-            kratce: formatDne(terminy[HOTOVO], { day: "numeric", month: "numeric", year: "numeric" }),
-          },
-    zaostri: () => tabulka.querySelector('[tabindex="0"]').focus(),
+        : otazka.jedenDen
+          ? { hodnota: kratceDen(terminy[HOTOVO]) }
+          : { hodnota: popisTerminu(), kratce: kratceDen(terminy[HOTOVO]) },
+    // Nedopsané nebo nemožné datum nesmí projít bez povšimnutí.
+    zkontroluj() {
+      const spatne = chyby.findIndex(Boolean);
+      if (spatne < 0) return "";
+      upravuj(spatne);
+      return "Opravte prosím datum označené červeně.";
+    },
+    zaostri: () => (radky.find(({ pole }) => pole.getAttribute("aria-invalid") === "true")?.pole ?? tabulka.querySelector('[tabindex="0"]')).focus(),
   };
   return obal;
 }
